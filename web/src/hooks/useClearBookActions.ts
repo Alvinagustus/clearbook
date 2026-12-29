@@ -870,7 +870,12 @@ export function useClearBookActions({
             filledUsd: Number(formatUnits(fillRaw, TOKEN_DECIMALS)),
             refundUsd: Number(formatUnits(refRaw, TOKEN_DECIMALS)),
             couponUsd: Number(formatUnits(couponRaw, TOKEN_DECIMALS)),
-            repaymentClaimed: claimedVal === true || claimedVal === 1n,
+            repaymentClaimed:
+              claimedVal === true ||
+              claimedVal === 1n ||
+              claimedVal === 1 ||
+              claimedVal === "1" ||
+              claimedVal === "true",
           };
         }
 

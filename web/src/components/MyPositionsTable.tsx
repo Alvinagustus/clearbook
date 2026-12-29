@@ -140,8 +140,11 @@ export function MyPositionsTable({
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {visiblePositions.map((pos) => {
+                  const hasKnownZeroRefund =
+                    decrypted && pos.decryptedRefundUsd === 0;
                   const canClaimRefund =
                     !pos.refundClaimed &&
+                    !hasKnownZeroRefund &&
                     (pos.facilityState === "CLEARED" ||
                       pos.facilityState === "DRAWN" ||
                       pos.facilityState === "REPAID" ||

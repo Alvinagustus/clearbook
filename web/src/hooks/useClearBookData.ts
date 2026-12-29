@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
+import { useClearBookFhe } from "@/components/Providers";
 import {
   CHAIN_ID,
   CLEARBOOK_ADDRESS,
@@ -74,11 +75,44 @@ export interface ClearBookDataResult {
   mounted: boolean;
 }
 
+const REPAID_CACHE_KEY = `clearbook:repaid:${CLEARBOOK_ADDRESS.toLowerCase()}`;
+
+function readRepaidCache(): Record<number, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(REPAID_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<number, boolean> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const id = Number(k);
+      if (Number.isFinite(id) && v === true) out[id] = true;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeRepaidCache(map: Record<number, boolean | null>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const onlyTrue: Record<string, true> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (v === true) onlyTrue[k] = true;
+    }
+    window.localStorage.setItem(REPAID_CACHE_KEY, JSON.stringify(onlyTrue));
+  } catch {
+    // Ignore storage quota / private-mode errors
+  }
+}
+
 export function useClearBookData(
   selectedFacilityId: number | null
 ): ClearBookDataResult {
   const publicClient = usePublicClient({ chainId: CHAIN_ID });
   const { address, isConnected, chainId } = useAccount();
+  const { sdk } = useClearBookFhe();
 
   const [mounted, setMounted] = useState(false);
   const [facilities, setFacilities] = useState<FacilitySummary[]>([]);
@@ -96,6 +130,7 @@ export function useClearBookData(
   const [publicRepaidMap, setPublicRepaidMap] = useState<
     Record<number, boolean | null>
   >({});
+  const autoCheckedHandlesRef = useRef<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(
     undefined
@@ -103,6 +138,10 @@ export function useClearBookData(
 
   useEffect(() => {
     setMounted(true);
+    const cached = readRepaidCache();
+    if (Object.keys(cached).length > 0) {
+      setPublicRepaidMap((prev) => ({ ...cached, ...prev }));
+    }
   }, []);
 
   // Reset decrypted balance when wallet changes or disconnects.
@@ -111,7 +150,11 @@ export function useClearBookData(
   }, [address]);
 
   const setPublicRepaid = useCallback((facilityId: number, value: boolean) => {
-    setPublicRepaidMap((prev) => ({ ...prev, [facilityId]: value }));
+    setPublicRepaidMap((prev) => {
+      const next = { ...prev, [facilityId]: value };
+      if (value) writeRepaidCache(next);
+      return next;
+    });
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -287,6 +330,52 @@ export function useClearBookData(
   useEffect(() => {
     void fetchAll();
   }, [fetchAll]);
+
+  // Automatically resolve public 1-bit repayment status via Zama Relayer
+  // for any facility with a repayment submission not yet cached as repaid.
+  useEffect(() => {
+    if (!sdk || facilities.length === 0) return;
+    const pending = facilities.filter(
+      (f) =>
+        f.hasRepaymentSubmission &&
+        f.repaidFlagHandle &&
+        f.repaidFlagHandle !== ZERO_HANDLE &&
+        publicRepaidMap[f.id] !== true &&
+        !autoCheckedHandlesRef.current.has(f.repaidFlagHandle)
+    );
+    if (pending.length === 0) return;
+
+    const handles = pending.map((f) => f.repaidFlagHandle as `0x${string}`);
+    for (const h of handles) autoCheckedHandlesRef.current.add(h);
+
+    let cancelled = false;
+    void sdk.decryption
+      .decryptPublicValues(handles)
+      .then((res) => {
+        if (cancelled) return;
+        const updates: Record<number, boolean> = {};
+        for (const f of pending) {
+          const val = res.clearValues[f.repaidFlagHandle as `0x${string}`];
+          const isRepaid =
+            val === true || val === 1n || val === 1 || val === "1" || val === "true";
+          updates[f.id] = isRepaid;
+        }
+        if (Object.keys(updates).length > 0) {
+          setPublicRepaidMap((prev) => {
+            const next = { ...prev, ...updates };
+            writeRepaidCache(next);
+            return next;
+          });
+        }
+      })
+      .catch(() => {
+        // Silent background fallback; user can still click Verify repayment manually.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sdk, facilities, publicRepaidMap]);
 
   const displayedFacilities = useMemo(() => {
     return facilities.map((f) => {

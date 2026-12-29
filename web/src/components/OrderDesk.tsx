@@ -418,7 +418,13 @@ export function OrderDesk({
             </p>
           </div>
 
-          {facility.repaidFlagHandle ? (
+          {facility.state === "REPAID" ? (
+            <div className="border-t border-border-subtle pt-5">
+              <span className="text-xs font-medium text-solvency-repaid">
+                Repayment verified on BNB Chain via Zama Relayer.
+              </span>
+            </div>
+          ) : facility.hasRepaymentSubmission && facility.repaidFlagHandle ? (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
               <span className="text-xs text-ink-muted">
                 Check public repayment status via Zama Relayer
