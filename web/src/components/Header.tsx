@@ -89,12 +89,12 @@ export function Header({
         scrolled ? { backgroundColor: "var(--header-scrolled)" } : undefined
       }
     >
-      <div className="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <div className="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8 lg:px-10">
         {/* Left: Wordmark + Navigation */}
-        <div className="flex items-center gap-8">
+        <div className="flex min-w-0 items-center gap-8">
           <Link
             href="/"
-            className="font-serif text-[1.375rem] font-semibold tracking-[-0.02em] text-ink-primary no-underline"
+            className="shrink-0 font-serif text-[1.375rem] font-semibold tracking-[-0.02em] text-ink-primary no-underline"
           >
             ClearBook
           </Link>
@@ -133,7 +133,7 @@ export function Header({
             <button
               type="button"
               onClick={onSwitchNetwork}
-              className="press-btn inline-flex h-9 items-center rounded-md bg-status-warning-soft px-3 text-xs font-semibold text-status-warning"
+              className="press-btn hidden h-9 items-center rounded-md bg-status-warning-soft px-3 text-xs font-semibold text-status-warning sm:inline-flex"
             >
               Wrong network
             </button>
@@ -165,7 +165,7 @@ export function Header({
           {minimal ? (
             <Link
               href="/desk"
-              className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary no-underline"
+              className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3 text-xs font-medium text-ink-primary no-underline whitespace-nowrap sm:px-4 sm:text-sm"
             >
               Open Lending Desk
             </Link>
@@ -175,7 +175,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={onOpenShieldModal}
-                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-accent whitespace-nowrap"
+                  className="press-btn hover-surface hidden h-9 items-center rounded-md px-3 text-sm font-medium text-accent whitespace-nowrap sm:inline-flex"
                 >
                   {wallet?.connected && wallet.cUsdcBalanceUsd !== undefined ? (
                     <span className="font-mono num-tabular">
@@ -237,7 +237,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={onConnectWallet}
-                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary whitespace-nowrap"
+                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3 text-xs font-medium text-ink-primary whitespace-nowrap sm:px-4 sm:text-sm"
                 >
                   Connect wallet
                 </button>
@@ -281,7 +281,7 @@ export function Header({
           role="alert"
           className="border-t border-border-subtle bg-status-warning-soft"
         >
-          <div className="mx-auto flex w-full max-w-page flex-wrap items-center justify-between gap-2 px-5 py-2.5 sm:px-8 lg:px-10">
+          <div className="mx-auto flex w-full max-w-page flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-8 lg:px-10">
             <p className="text-xs font-medium text-status-warning sm:text-sm">
               Your wallet is on the wrong network. Switch to{" "}
               {wallet?.expectedChainId === 56

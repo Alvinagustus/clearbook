@@ -167,7 +167,7 @@ export function OrderDesk({
   return (
     <section
       aria-labelledby="selected-loan-heading"
-      className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8 lg:min-h-[565px]"
+      className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8 lg:min-h-[650px]"
     >
       {/* Loan Header & Clean Metadata Summary */}
       <header className="flex flex-col gap-5 border-b border-border-subtle pb-6">

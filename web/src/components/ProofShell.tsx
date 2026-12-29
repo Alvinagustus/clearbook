@@ -249,7 +249,7 @@ export function ProofShell() {
             <div
               role="tablist"
               aria-label="Privacy perspective"
-              className="inline-flex rounded-md bg-bg-elevated p-1"
+              className="inline-flex max-w-full overflow-x-auto rounded-md bg-bg-elevated p-1"
             >
               {PERSPECTIVES.map((tab) => {
                 const selected = tab.id === activeView;
@@ -261,7 +261,7 @@ export function ProofShell() {
                     aria-selected={selected}
                     onClick={() => setView(tab.id)}
                     className={cn(
-                      "press-btn rounded px-3.5 py-1.5 text-xs font-medium",
+                      "press-btn whitespace-nowrap rounded px-2.5 py-1.5 text-xs font-medium sm:px-3.5",
                       selected
                         ? "bg-bg-surface text-ink-primary font-semibold"
                         : "text-ink-secondary hover-ink"
