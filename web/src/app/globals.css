@@ -25,7 +25,20 @@
   --accent: #134e3e;
   --accent-hover: #0d3c2f;
   --accent-ink: #f8f6f0;
-  --accent-soft: rgba(19, 78, 62, 0.09);
+  --accent-soft: rgba(19, 78, 62, 0.08);
+
+  /* Burnished brass hairline accent */
+  --brass: #8a6320;
+  --brass-soft: rgba(138, 99, 32, 0.1);
+
+  /* Atmospheric masthead texture (warm bond paper ledger) */
+  --masthead-bg: linear-gradient(
+    180deg,
+    rgba(234, 229, 217, 0.65) 0%,
+    rgba(245, 242, 235, 0) 100%
+  );
+  --ledger-line: rgba(20, 34, 29, 0.045);
+  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 
   /* Semantic Roles */
   --solvency-repaid: #136b4b;
@@ -83,6 +96,19 @@
   --accent-hover: #e3c27f;
   --accent-ink: #0b1210;
   --accent-soft: rgba(212, 175, 106, 0.14);
+
+  /* Burnished brass hairline accent */
+  --brass: #d4af6a;
+  --brass-soft: rgba(212, 175, 106, 0.14);
+
+  /* Atmospheric masthead texture (veridian obsidian vignette) */
+  --masthead-bg: radial-gradient(
+    1100px 380px at 18% 0%,
+    rgba(28, 56, 47, 0.55) 0%,
+    rgba(11, 18, 16, 0) 72%
+  );
+  --ledger-line: rgba(242, 239, 233, 0.038);
+  --surface-specular: inset 0 1px 0 oklch(1 0 0 / 0.06);
 
   /* Semantic Roles */
   --solvency-repaid: #4cc396;
@@ -172,19 +198,56 @@ html.theme-switching *::after {
   }
 }
 
-/* Elevated surfaces carry transparent border for Windows Forced-Colors mode */
+/* Sharp architectural surfaces with subtle specular top edge */
 .surface-card {
   background-color: var(--bg-surface);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-card);
-  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-specular), var(--shadow-card);
+  border-radius: 4px;
 }
 
 .surface-popover {
   background-color: var(--bg-surface);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-popover);
-  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-specular), var(--shadow-popover);
+  border-radius: 4px;
+}
+
+.ledger-panel {
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-specular);
+}
+
+/* Full-bleed atmospheric masthead with subtle ruled-ledger grid */
+.masthead-band {
+  position: relative;
+  background-image:
+    var(--masthead-bg),
+    linear-gradient(to right, var(--ledger-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ledger-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    96px 96px,
+    96px 96px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.masthead-band::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--brass) 0%,
+    transparent 34%,
+    transparent 100%
+  );
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 @media (forced-colors: active) {

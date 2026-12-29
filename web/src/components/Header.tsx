@@ -89,27 +89,27 @@ export function Header({
         scrolled ? { backgroundColor: "var(--header-scrolled)" } : undefined
       }
     >
-      <div className="mx-auto flex h-16 max-w-desk items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="flex h-[68px] w-full items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 xl:px-16">
         {/* Leading: ClearBook geometric mark + serif wordmark */}
         <Link
           href="/"
-          className="inline-flex shrink-0 items-center gap-2 text-ink-primary no-underline hover-ink"
+          className="inline-flex shrink-0 items-center gap-2.5 text-ink-primary no-underline hover-ink"
         >
           <ClearBookMark className="text-accent" />
-          <span className="font-serif text-[1.375rem] font-semibold leading-none tracking-[-0.02em] whitespace-nowrap">
+          <span className="font-serif text-[1.5rem] font-semibold leading-none tracking-[-0.025em] whitespace-nowrap">
             ClearBook
           </span>
         </Link>
 
-        {/* Center: Sliding-pill route switcher (desktop) */}
+        {/* Center: Architectural hairline route switcher (desktop) */}
         <nav
           aria-label="Primary navigation"
           className="hidden md:flex items-center"
         >
-          <div className="relative grid grid-cols-2 rounded-[10px] border border-border-subtle bg-bg-elevated p-1">
+          <div className="relative grid grid-cols-2 rounded-[4px] border border-border-subtle bg-bg-elevated p-0.5">
             <span
               aria-hidden="true"
-              className="pill-thumb pointer-events-none absolute inset-y-1 start-1 w-[calc(50%-4px)] rounded-[6px] bg-bg-surface shadow-sm"
+              className="pill-thumb pointer-events-none absolute inset-y-0.5 start-0.5 w-[calc(50%-2px)] border-b-2 border-brass bg-bg-surface shadow-sm"
               style={{
                 transform: `translateX(${activeRouteIndex * 100}%)`,
               }}
@@ -125,7 +125,7 @@ export function Header({
                   href={route.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative z-10 inline-flex h-8 items-center justify-center rounded-[6px] px-3.5 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors duration-150",
+                    "relative z-10 inline-flex h-9 items-center justify-center rounded-[2px] px-5 text-[0.875rem] font-medium whitespace-nowrap no-underline transition-colors duration-150",
                     isActive
                       ? "text-ink-primary font-semibold"
                       : "text-ink-secondary hover-ink"
@@ -145,7 +145,7 @@ export function Header({
             <button
               type="button"
               onClick={onSwitchNetwork}
-              className="press-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-status-warning bg-status-warning-soft px-2.5 text-xs font-semibold text-status-warning whitespace-nowrap"
+              className="press-btn inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-status-warning bg-status-warning-soft px-3 text-[0.8125rem] font-semibold text-status-warning whitespace-nowrap"
             >
               <AlertTriangle
                 className="h-3.5 w-3.5 shrink-0"
@@ -155,7 +155,7 @@ export function Header({
               <span className="hidden sm:inline">Switch network</span>
             </button>
           ) : (
-            <span className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-inset px-2.5 text-xs font-medium text-ink-secondary whitespace-nowrap">
+            <span className="hidden lg:inline-flex h-9 items-center gap-2 rounded-[4px] border border-border-subtle bg-bg-inset px-3 text-[0.8125rem] font-medium text-ink-secondary whitespace-nowrap">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-status-ok"
                 aria-hidden="true"
@@ -168,7 +168,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenShieldModal}
-            className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-control bg-bg-surface px-2.5 text-xs font-medium text-ink-primary whitespace-nowrap"
+            className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary whitespace-nowrap"
             aria-label={
               isTestnet
                 ? "Open testnet faucet and shield modal"
@@ -196,7 +196,7 @@ export function Header({
           <button
             type="button"
             onClick={toggleTheme}
-            className="press-btn hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-control bg-bg-surface text-ink-secondary hover-ink"
+            className="press-btn hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-border-control bg-bg-surface text-ink-secondary hover-ink"
             aria-label={
               theme === "light" ? "Switch to dark theme" : "Switch to light theme"
             }
@@ -226,7 +226,7 @@ export function Header({
                     })
                     .catch(() => undefined);
                 }}
-                className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-control bg-bg-surface px-2.5 text-xs font-medium text-ink-primary whitespace-nowrap"
+                className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary whitespace-nowrap"
                 title={`Copy ${wallet.address}`}
                 aria-label={
                   copiedWallet
@@ -249,7 +249,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={onDisconnectWallet}
-                  className="press-btn hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-control bg-bg-surface text-ink-secondary hover-ink"
+                  className="press-btn hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-border-control bg-bg-surface text-ink-secondary hover-ink"
                   aria-label="Disconnect wallet"
                   title="Disconnect wallet"
                 >
@@ -265,7 +265,7 @@ export function Header({
             <button
               type="button"
               onClick={onConnectWallet}
-              className="press-btn hover-accent inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink whitespace-nowrap"
+              className="press-btn hover-accent inline-flex h-9 items-center gap-1.5 rounded-[4px] bg-accent px-4 text-[0.8125rem] font-semibold text-accent-ink whitespace-nowrap"
             >
               Connect wallet
             </button>
@@ -278,10 +278,10 @@ export function Header({
         aria-label="Mobile navigation"
         className="flex md:hidden border-t border-border-subtle px-4 py-2"
       >
-        <div className="relative grid w-full grid-cols-2 rounded-[10px] border border-border-subtle bg-bg-elevated p-1">
+        <div className="relative grid w-full grid-cols-2 rounded-[4px] border border-border-subtle bg-bg-elevated p-0.5">
           <span
             aria-hidden="true"
-            className="pill-thumb pointer-events-none absolute inset-y-1 start-1 w-[calc(50%-4px)] rounded-[6px] bg-bg-surface shadow-sm"
+            className="pill-thumb pointer-events-none absolute inset-y-0.5 start-0.5 w-[calc(50%-2px)] border-b-2 border-brass bg-bg-surface shadow-sm"
             style={{
               transform: `translateX(${activeRouteIndex * 100}%)`,
             }}
@@ -297,7 +297,7 @@ export function Header({
                 href={route.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative z-10 inline-flex h-8 items-center justify-center rounded-[6px] px-2 text-xs font-medium whitespace-nowrap no-underline transition-colors duration-150",
+                  "relative z-10 inline-flex h-8 items-center justify-center rounded-[2px] px-2 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors duration-150",
                   isActive
                     ? "text-ink-primary font-semibold"
                     : "text-ink-secondary"
@@ -316,8 +316,8 @@ export function Header({
           role="alert"
           className="border-t border-status-warning/30 bg-status-warning-soft"
         >
-          <div className="mx-auto flex max-w-desk flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-            <p className="inline-flex items-center gap-2 text-xs font-medium text-status-warning">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 px-5 py-2.5 sm:px-8 lg:px-12 xl:px-16">
+            <p className="inline-flex items-center gap-2 text-[0.8125rem] font-medium text-status-warning">
               <AlertTriangle
                 className="h-3.5 w-3.5 shrink-0"
                 strokeWidth={2}
@@ -338,7 +338,7 @@ export function Header({
             <button
               type="button"
               onClick={onSwitchNetwork}
-              className="press-btn inline-flex h-7 items-center rounded-md border border-status-warning bg-bg-surface px-2.5 text-xs font-semibold text-status-warning"
+              className="press-btn inline-flex h-8 items-center rounded-[4px] border border-status-warning bg-bg-surface px-3 text-[0.8125rem] font-semibold text-status-warning"
             >
               {wallet.expectedChainId === 56
                 ? "Switch to BSC Mainnet 56"

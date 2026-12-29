@@ -54,7 +54,7 @@ export function FacilityStateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold leading-tight whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-0.5 text-[0.75rem] font-semibold leading-tight whitespace-nowrap",
         classes,
         className
       )}
@@ -81,7 +81,7 @@ export function SolvencyBadge({ solvency, className }: SolvencyBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold leading-tight whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-[3px] px-2.5 py-0.5 text-[0.75rem] font-semibold leading-tight whitespace-nowrap",
         isRepaid
           ? "bg-solvency-repaid-soft text-solvency-repaid"
           : "bg-solvency-default-soft text-solvency-default",

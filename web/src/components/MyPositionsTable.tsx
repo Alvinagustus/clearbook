@@ -52,29 +52,24 @@ export function MyPositionsTable({
     <section
       id="positions"
       aria-labelledby="positions-heading"
-      className="surface-card p-5 sm:p-6 min-w-0"
+      className="min-w-0 border-t border-border-strong pt-8"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-            Private ledger
-          </p>
-          <h2
-            id="positions-heading"
-            className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em] text-ink-primary"
-          >
-            My tickets & allocations
-          </h2>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
+        <h2
+          id="positions-heading"
+          className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+        >
+          My tickets &amp; allocations
+        </h2>
 
         <button
           type="button"
           disabled={!connected || positions.length === 0 || decrypting}
           onClick={onToggleDecrypt}
           className={cn(
-            "press-btn inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50",
+            "press-btn inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border px-4 text-[0.8125rem] font-semibold disabled:cursor-not-allowed disabled:opacity-50",
             decrypted
-              ? "border-accent bg-accent-soft text-accent"
+              ? "border-brass bg-brass-soft text-ink-primary"
               : "border-border-control bg-bg-surface text-ink-primary hover-surface"
           )}
         >
@@ -101,7 +96,7 @@ export function MyPositionsTable({
         </button>
       </div>
 
-      <div className="mt-4">
+      <div>
         {!connected ? (
           <DisconnectedNotice
             description="Connect your wallet to inspect sealed commitments, decrypt private fills with EIP-712, or grant compliance audit access."
@@ -129,21 +124,21 @@ export function MyPositionsTable({
             tabIndex={0}
             role="region"
             aria-label="My tickets and allocations"
-            className="overflow-x-auto rounded-lg border border-border-subtle"
+            className="overflow-x-auto border-y border-border-subtle bg-bg-surface"
           >
-            <table className="w-full min-w-[820px] border-collapse text-start text-sm">
-              <thead className="bg-bg-inset text-xs font-semibold uppercase tracking-[0.04em] text-ink-muted">
+            <table className="w-full min-w-[820px] border-collapse text-start text-[0.9375rem]">
+              <thead className="border-b border-border-strong bg-bg-inset/70 text-[0.8125rem] font-semibold text-ink-secondary">
                 <tr>
-                  <th className="px-4 py-3 text-start">Facility</th>
-                  <th className="px-4 py-3 text-start">Tranche</th>
-                  <th className="px-4 py-3 text-end">Committed</th>
-                  <th className="px-4 py-3 text-end">Filled</th>
-                  <th className="px-4 py-3 text-end">Refund</th>
-                  <th className="px-4 py-3 text-end">Accrued coupon</th>
-                  <th className="px-4 py-3 text-end">Actions</th>
+                  <th className="px-5 py-3.5 text-start">Facility</th>
+                  <th className="px-4 py-3.5 text-start">Tranche</th>
+                  <th className="px-4 py-3.5 text-end">Committed</th>
+                  <th className="px-4 py-3.5 text-end">Filled</th>
+                  <th className="px-4 py-3.5 text-end">Refund</th>
+                  <th className="px-4 py-3.5 text-end">Accrued coupon</th>
+                  <th className="px-5 py-3.5 text-end">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-subtle bg-bg-surface">
+              <tbody className="divide-y divide-border-subtle">
                 {positions.map((pos) => {
                   const canClaimRefund =
                     (pos.facilityState === "CLEARED" ||
@@ -156,8 +151,8 @@ export function MyPositionsTable({
 
                   return (
                     <tr key={pos.id} className="hover-surface">
-                      <td className="px-4 py-3.5 align-middle">
-                        <div className="flex flex-col gap-1">
+                      <td className="px-5 py-4 align-middle">
+                        <div className="flex flex-col gap-1.5">
                           <span className="font-semibold text-ink-primary">
                             {pos.facilityName}
                           </span>
@@ -167,24 +162,24 @@ export function MyPositionsTable({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 align-middle font-mono text-[0.8125rem] font-medium num-tabular text-ink-primary">
+                      <td className="px-4 py-4 align-middle font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
                         {formatTrancheLabel(pos.trancheBps)}
                       </td>
 
-                      <td className="px-4 py-3.5 text-end align-middle font-mono text-[0.8125rem] num-tabular">
+                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
                         {decrypted && pos.decryptedCommitmentUsd !== undefined ? (
                           <span className="text-ink-primary">
                             {formatUsd(pos.decryptedCommitmentUsd)}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-ink-muted">
-                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                             {MASKED_CELL}
                           </span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-end align-middle font-mono text-[0.8125rem] num-tabular">
+                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
                         {decrypted && pos.decryptedFilledUsd !== undefined ? (
                           <span className="text-ink-primary">
                             {formatUsd(pos.decryptedFilledUsd)}
@@ -194,7 +189,7 @@ export function MyPositionsTable({
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-end align-middle font-mono text-[0.8125rem] num-tabular">
+                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
                         {decrypted && pos.decryptedRefundUsd !== undefined ? (
                           <span className="text-ink-primary">
                             {formatUsd(pos.decryptedRefundUsd)}
@@ -204,7 +199,7 @@ export function MyPositionsTable({
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-end align-middle font-mono text-[0.8125rem] num-tabular">
+                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
                         {decrypted && pos.decryptedCouponUsd !== undefined ? (
                           <span className="text-solvency-repaid font-medium">
                             {formatUsd(pos.decryptedCouponUsd, 2)}
@@ -214,13 +209,13 @@ export function MyPositionsTable({
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-end align-middle">
+                      <td className="px-5 py-4 text-end align-middle">
                         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={!canClaimRefund || txPending}
                             onClick={() => onClaimRefund?.(pos.id)}
-                            className="press-btn hover-surface inline-flex h-8 items-center rounded-md border border-border-control bg-bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                            className="press-btn hover-surface inline-flex h-8 items-center rounded-[3px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                           >
                             {pos.refundClaimed
                               ? "Refunded"
@@ -231,7 +226,7 @@ export function MyPositionsTable({
                             type="button"
                             disabled={!canClaimRepayment || txPending}
                             onClick={() => onClaimRepayment?.(pos.id)}
-                            className="press-btn hover-surface inline-flex h-8 items-center rounded-md border border-border-control bg-bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
+                            className="press-btn hover-surface inline-flex h-8 items-center rounded-[3px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
                           >
                             {pos.repaymentClaimed
                               ? "Repaid"
@@ -247,7 +242,7 @@ export function MyPositionsTable({
                                 pos.ticketId
                               )
                             }
-                            className="press-btn hover-surface inline-flex h-8 items-center gap-1 rounded-md border border-border-subtle bg-bg-inset px-2.5 text-xs font-medium text-ink-secondary hover-ink whitespace-nowrap"
+                            className="press-btn hover-surface inline-flex h-8 items-center gap-1 rounded-[3px] border border-border-subtle bg-bg-inset px-3 text-[0.8125rem] font-medium text-ink-secondary hover-ink whitespace-nowrap"
                             title="Grant read-only FHE decryption access to a compliance auditor"
                           >
                             <Eye

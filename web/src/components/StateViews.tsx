@@ -21,7 +21,7 @@ export function LoadingSkeleton({
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="skeleton-pulse rounded-lg border border-border-subtle bg-bg-inset p-4"
+          className="skeleton-pulse rounded-[4px] border border-border-subtle bg-bg-inset p-4"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="h-4 w-2/5 rounded bg-bg-elevated" />
@@ -52,7 +52,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-2 rounded-lg border border-dashed border-border-strong bg-bg-inset/60 p-6",
+        "flex flex-col items-start gap-2 rounded-[4px] border border-dashed border-border-strong bg-bg-inset/60 p-6",
         className
       )}
     >
@@ -69,7 +69,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="press-btn hover-surface mt-2 inline-flex min-h-[36px] items-center rounded-lg border border-border-control bg-bg-surface px-3.5 text-sm font-medium text-ink-primary"
+          className="press-btn hover-surface mt-2 inline-flex min-h-[38px] items-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-sm font-medium text-ink-primary"
         >
           {actionLabel}
         </button>
@@ -97,7 +97,7 @@ export function ErrorNotice({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-2 rounded-lg border border-status-danger/30 bg-status-danger-soft p-4",
+        "flex flex-col items-start gap-2 rounded-[4px] border border-status-danger/30 bg-status-danger-soft p-4",
         className
       )}
     >
@@ -110,7 +110,7 @@ export function ErrorNotice({
         <button
           type="button"
           onClick={onAction}
-          className="press-btn mt-1 inline-flex min-h-[36px] items-center rounded-lg border border-status-danger bg-bg-surface px-3.5 text-sm font-medium text-status-danger"
+          className="press-btn mt-1 inline-flex min-h-[38px] items-center rounded-[4px] border border-status-danger bg-bg-surface px-4 text-sm font-medium text-status-danger"
         >
           {actionLabel}
         </button>
@@ -133,7 +133,7 @@ export function DisconnectedNotice({
   return (
     <div
       className={cn(
-        "flex flex-col items-start justify-between gap-4 rounded-lg border border-border-subtle bg-bg-inset p-5 sm:flex-row sm:items-center",
+        "flex flex-col items-start justify-between gap-4 border-l-2 border-brass bg-bg-inset px-5 py-4 sm:flex-row sm:items-center",
         className
       )}
     >
@@ -153,7 +153,7 @@ export function DisconnectedNotice({
       <button
         type="button"
         onClick={onConnect}
-        className="press-btn hover-accent inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink"
+        className="press-btn hover-accent inline-flex min-h-[40px] shrink-0 items-center rounded-[4px] bg-accent px-5 text-sm font-semibold text-accent-ink"
       >
         Connect wallet
       </button>

@@ -50,30 +50,25 @@ export function FacilitiesDirectory({
   return (
     <section
       aria-labelledby="facilities-heading"
-      className="surface-card flex flex-col p-4 sm:p-5 min-w-0"
+      className="flex min-w-0 flex-col"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border-subtle pb-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-            Credit directory
-          </p>
-          <h2
-            id="facilities-heading"
-            className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em] text-ink-primary"
-          >
-            Facilities
-          </h2>
-        </div>
-        <span className="font-mono text-xs num-tabular text-ink-muted">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border-strong pb-3">
+        <h2
+          id="facilities-heading"
+          className="font-serif text-[clamp(1.65rem,2vw,2rem)] font-semibold leading-tight tracking-[-0.02em] text-ink-primary"
+        >
+          Facilities
+        </h2>
+        <span className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
           {filteredFacilities.length} shown
         </span>
       </div>
 
-      {/* Filter chips */}
+      {/* Hairline filter strip */}
       <div
         role="tablist"
         aria-label="Filter credit facilities"
-        className="mt-3.5 flex flex-wrap gap-1.5"
+        className="flex flex-wrap gap-1 border-b border-border-subtle py-2"
       >
         {FILTER_CHIPS.map((chip) => {
           const active = filter === chip.id;
@@ -85,10 +80,10 @@ export function FacilitiesDirectory({
               aria-selected={active}
               onClick={() => onFilterChange(chip.id)}
               className={cn(
-                "press-btn inline-flex min-h-[32px] items-center rounded-md border px-2.5 text-xs font-medium whitespace-nowrap",
+                "press-btn relative inline-flex min-h-[34px] items-center rounded-[3px] px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors",
                 active
-                  ? "border-accent bg-accent text-accent-ink font-semibold"
-                  : "border-border-subtle bg-bg-inset text-ink-secondary hover-surface hover-ink"
+                  ? "bg-bg-surface text-ink-primary font-semibold border-b-2 border-brass"
+                  : "text-ink-secondary hover-surface hover-ink border-b-2 border-transparent"
               )}
             >
               {chip.label}
@@ -97,29 +92,38 @@ export function FacilitiesDirectory({
         })}
       </div>
 
-      {/* Directory list states */}
-      <div className="mt-4 flex-1">
+      {/* Directory list states (hairline-divided ledger rail, zero nested boxes) */}
+      <div className="flex-1">
         {uiState === "loading" ? (
-          <LoadingSkeleton rows={4} label="Loading credit facilities" />
+          <div className="pt-4">
+            <LoadingSkeleton rows={4} label="Loading credit facilities" />
+          </div>
         ) : uiState === "error" ? (
-          <ErrorNotice
-            title="Could not load facilities"
-            message={
-              errorMessage ||
-              "The RPC endpoint did not return facility records. Check network connection and retry."
-            }
-            actionLabel="Retry"
-            onAction={onRetry}
-          />
+          <div className="pt-4">
+            <ErrorNotice
+              title="Could not load facilities"
+              message={
+                errorMessage ||
+                "The RPC endpoint did not return facility records. Check network connection and retry."
+              }
+              actionLabel="Retry"
+              onAction={onRetry}
+            />
+          </div>
         ) : uiState === "empty" || filteredFacilities.length === 0 ? (
-          <EmptyState
-            title="No facilities match this filter"
-            description="No credit notes are currently in this lifecycle state. Reset the filter to inspect the full clearinghouse book."
-            actionLabel="Clear filters"
-            onAction={() => onFilterChange("ALL")}
-          />
+          <div className="pt-4">
+            <EmptyState
+              title="No facilities match this filter"
+              description="No credit notes are currently in this lifecycle state. Reset the filter to inspect the full clearinghouse book."
+              actionLabel="Clear filters"
+              onAction={() => onFilterChange("ALL")}
+            />
+          </div>
         ) : (
-          <ul className="space-y-2" aria-label="Credit facilities list">
+          <ul
+            className="divide-y divide-border-subtle border-b border-border-subtle"
+            aria-label="Credit facilities list"
+          >
             {filteredFacilities.map((facility) => {
               const selected = facility.id === selectedFacilityId;
               return (
@@ -129,25 +133,25 @@ export function FacilitiesDirectory({
                     onClick={() => onSelectFacility(facility.id)}
                     aria-pressed={selected}
                     className={cn(
-                      "press-btn w-full rounded-lg border p-3.5 text-start transition-colors duration-150",
+                      "press-btn w-full border-s-2 px-4 py-4 text-start transition-colors duration-150",
                       selected
-                        ? "border-accent bg-accent-soft shadow-sm"
-                        : "border-border-subtle bg-bg-inset/50 hover-surface hover-border-strong"
+                        ? "border-s-brass bg-bg-surface"
+                        : "border-s-transparent hover-surface"
                     )}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-mono text-[0.75rem] num-tabular text-ink-muted">
+                        <p className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
                           {facility.code}
                         </p>
-                        <p className="mt-0.5 text-[0.9375rem] font-semibold leading-snug text-ink-primary truncate">
+                        <p className="mt-1 text-[0.9375rem] font-semibold leading-snug text-ink-primary truncate">
                           {facility.name}
                         </p>
                       </div>
                       <FacilityStateBadge state={facility.state} />
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-ink-secondary">
                       <div className="flex items-center gap-3 font-mono num-tabular">
                         <span>{facility.tenorDays}d tenor</span>
                         <span aria-hidden="true" className="text-border-strong">

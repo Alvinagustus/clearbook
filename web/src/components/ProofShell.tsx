@@ -204,220 +204,207 @@ export function ProofShell() {
         onOpenShieldModal={() => setShieldModalOpen(true)}
       />
 
-      <main
-        id="main-content"
-        className="mx-auto max-w-desk px-4 pb-16 pt-6 sm:px-6"
-      >
-        {/* Page Header */}
-        <div className="mb-6 flex flex-col justify-between gap-3 border-b border-border-subtle pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-              Cryptographic audit & verification
-            </p>
-            <h1 className="mt-1 font-serif text-[clamp(2rem,3.2vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink-primary">
-              Verification & proof
-            </h1>
-            <p className="mt-2 max-w-[68ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
-              Live BSC Testnet ciphertext handles, Zama Relayer 1-bit public
-              solvency verification, verified FHEVM HCU budgets, and
-              Sourcify exact_match deployment proofs.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <a
-              href={PROTOCOL_LIMITS.sourcifyUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary no-underline"
-            >
-              <span>Sourcify exact_match</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-            <a
-              href={getBscScanUrl("address", CLEARBOOK_ADDRESS, CHAIN_ID)}
-              target="_blank"
-              rel="noreferrer"
-              className="press-btn hover-surface inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary no-underline"
-            >
-              <span>BscScan Testnet</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
+      <main id="main-content">
+        {/* Full-bleed atmospheric masthead band */}
+        <div className="masthead-band">
+          <div className="w-full px-5 pb-10 pt-10 sm:px-8 lg:px-12 xl:px-16 lg:pb-12 lg:pt-14">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+              <div className="max-w-[740px]">
+                <h1 className="font-serif text-[clamp(2.6rem,4.2vw,3.85rem)] font-semibold leading-[1.03] tracking-[-0.025em] text-ink-primary">
+                  Verification &amp; proof
+                </h1>
+                <p className="mt-4 max-w-[62ch] text-[1rem] leading-relaxed text-ink-secondary">
+                  Live BSC Testnet ciphertext handles, Zama Relayer 1-bit public
+                  solvency verification, measured FHEVM HCU budgets, and
+                  Sourcify exact_match deployment proofs.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <a
+                  href={PROTOCOL_LIMITS.sourcifyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press-btn hover-surface inline-flex h-10 items-center gap-2 rounded-[4px] border border-border-control bg-bg-surface px-4 text-sm font-semibold text-ink-primary no-underline"
+                >
+                  <span>Sourcify exact_match</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={getBscScanUrl("address", CLEARBOOK_ADDRESS, CHAIN_ID)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press-btn hover-surface inline-flex h-10 items-center gap-2 rounded-[4px] border border-border-control bg-bg-surface px-4 text-sm font-semibold text-ink-primary no-underline"
+                >
+                  <span>BscScan Testnet</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
 
-        {notice ? (
-          <div
-            role="status"
-            className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-inset px-4 py-2.5 text-xs text-ink-secondary"
-          >
-            <span>{notice.message}</span>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              className="font-semibold text-ink-primary underline underline-offset-2"
-            >
-              Dismiss
-            </button>
-          </div>
-        ) : null}
-
-        {/* 0. 60-Second Wallet-Free Live Verification Suite */}
-        <LiveJudgeWalkthrough
-          liveRepaidHandle={liveRepaidHandle}
-          onVerifySolvency={handleVerifySolvency}
-        />
-
-        {/* 1. 3-Perspective Segmented Switcher */}
-        <section
-          aria-labelledby="perspective-heading"
-          className="surface-card p-5 sm:p-6"
-        >
-          <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                Privacy boundary proof (live RPC)
-              </p>
-              <h2
-                id="perspective-heading"
-                className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-              >
-                On-chain visibility by role
-              </h2>
-            </div>
-
+        <div className="w-full px-5 pb-20 sm:px-8 lg:px-12 xl:px-16">
+          {notice ? (
             <div
-              role="tablist"
-              aria-label="Verification perspective"
-              className="relative grid w-full grid-cols-1 gap-1 rounded-[10px] border border-border-subtle bg-bg-elevated p-1 sm:grid-cols-3 lg:w-auto lg:min-w-[540px]"
+              role="status"
+              className="mt-6 flex flex-wrap items-center justify-between gap-2 border-l-2 border-brass bg-bg-inset px-4 py-3 text-sm text-ink-secondary"
             >
-              <span
-                aria-hidden="true"
-                className="pill-thumb pointer-events-none hidden sm:block absolute inset-y-1 start-1 w-[calc(33.333%-2.66px)] rounded-[6px] bg-bg-surface shadow-sm"
-                style={{
-                  transform: `translateX(${perspectiveIndex * 100}%)`,
-                }}
-              />
-              {PERSPECTIVES.map((item, idx) => {
-                const selected = idx === perspectiveIndex;
-                const Icon = item.Icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setPerspectiveIndex(idx)}
-                    className={cn(
-                      "relative z-10 inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150",
-                      selected
-                        ? "bg-bg-surface text-ink-primary font-semibold shadow-sm sm:bg-transparent sm:shadow-none"
-                        : "text-ink-secondary hover-ink"
-                    )}
-                  >
-                    <Icon
-                      className="h-3.5 w-3.5 shrink-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <p className="mt-4 max-w-[72ch] text-sm text-ink-secondary">
-            {activePerspective.description}
-          </p>
-
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Contract field visibility table"
-            className="mt-4 overflow-x-auto rounded-lg border border-border-subtle"
-          >
-            <table className="w-full min-w-[640px] border-collapse text-start text-sm">
-              <thead className="bg-bg-inset text-xs font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3 text-start">Field</th>
-                  <th className="px-4 py-3 text-start">Solidity type</th>
-                  <th className="px-4 py-3 text-start">Visibility class</th>
-                  <th className="px-4 py-3 text-start">
-                    {activePerspective.label}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle bg-bg-surface">
-                {proofRows.map((row) => {
-                  const activeValue =
-                    activePerspective.id === "public"
-                      ? row.publicView
-                      : activePerspective.id === "eip712"
-                        ? row.eip712View
-                        : row.auditorView;
-                  return (
-                    <tr key={row.field} className="hover-surface">
-                      <td className="px-4 py-3 font-medium text-ink-primary">
-                        {row.field}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-ink-secondary">
-                        {row.solidityType}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold",
-                            row.isPublic
-                              ? "bg-bg-elevated text-ink-secondary"
-                              : "bg-status-info-soft text-status-info"
-                          )}
-                        >
-                          {row.isPublic ? "Public" : "Encrypted"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs num-tabular text-ink-primary">
-                        <bdi>{activeValue}</bdi>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* 2. 1-Bit Solvency Attestation + euint64 Safety Proof */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section
-            aria-labelledby="solvency-heading"
-            className="surface-card flex flex-col justify-between gap-4 p-5 sm:p-6"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                  Public attestation (Zama Relayer)
-                </p>
-                <SolvencyBadge
-                  solvency={solvencyResult === true ? "REPAID" : "PENDING"}
-                />
-              </div>
-              <h2
-                id="solvency-heading"
-                className="mt-1 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
+              <span>{notice.message}</span>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="font-semibold text-ink-primary underline underline-offset-4"
               >
-                1-bit solvency flag (repaidFlag)
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                After exact repayment, ClearBook marks a single ebool handle
-                publicly decryptable via FHE.makePubliclyDecryptable. Anyone can
-                verify settlement via the Zama Testnet Relayer without exposing
-                principal or coupon dollars.
-              </p>
+                Dismiss
+              </button>
             </div>
+          ) : null}
 
-            <div className="rounded-lg border border-border-subtle bg-bg-inset p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
+          {/* 0. 60-Second Wallet-Free Live Verification Suite */}
+          <LiveJudgeWalkthrough
+            liveRepaidHandle={liveRepaidHandle}
+            onVerifySolvency={handleVerifySolvency}
+          />
+
+          {/* 1. Asymmetric Editorial Privacy Boundary Ledger */}
+          <section
+            aria-labelledby="perspective-heading"
+            className="border-b border-border-subtle py-12 lg:py-16"
+          >
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,0.66fr)] lg:gap-12">
+              {/* Left column: Heading + 3 vertical editorial role tabs with brass active bar */}
+              <div className="lg:sticky lg:top-24 lg:self-start">
+                <h2
+                  id="perspective-heading"
+                  className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+                >
+                  On-chain visibility by role
+                </h2>
+                <p className="mt-3 max-w-[42ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
+                  {activePerspective.description}
+                </p>
+
+                <div
+                  role="tablist"
+                  aria-label="Verification perspective"
+                  className="mt-6 flex flex-col border-t border-border-subtle"
+                >
+                  {PERSPECTIVES.map((item, idx) => {
+                    const selected = idx === perspectiveIndex;
+                    const Icon = item.Icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setPerspectiveIndex(idx)}
+                        className={cn(
+                          "press-btn relative flex items-center gap-3 border-b border-border-subtle px-4 py-3.5 text-start text-sm font-medium transition-colors duration-150",
+                          selected
+                            ? "border-s-2 border-s-brass bg-bg-surface text-ink-primary font-semibold"
+                            : "border-s-2 border-s-transparent text-ink-secondary hover-surface hover-ink"
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            selected ? "text-brass" : "text-ink-muted"
+                          )}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right column: Crisp full-height specification ledger */}
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Contract field visibility table"
+                className="overflow-x-auto border-y border-border-subtle bg-bg-surface"
+              >
+                <table className="w-full min-w-[620px] border-collapse text-start text-[0.9375rem]">
+                  <thead className="border-b border-border-strong bg-bg-inset/70 text-[0.8125rem] font-semibold text-ink-secondary">
+                    <tr>
+                      <th className="px-5 py-3.5 text-start">Field</th>
+                      <th className="px-4 py-3.5 text-start">Solidity type</th>
+                      <th className="px-4 py-3.5 text-start">Access</th>
+                      <th className="px-5 py-3.5 text-start">
+                        {activePerspective.label}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle">
+                    {proofRows.map((row) => {
+                      const activeValue =
+                        activePerspective.id === "public"
+                          ? row.publicView
+                          : activePerspective.id === "eip712"
+                            ? row.eip712View
+                            : row.auditorView;
+                      return (
+                        <tr key={row.field} className="hover-surface">
+                          <td className="px-5 py-4 font-medium text-ink-primary">
+                            {row.field}
+                          </td>
+                          <td className="px-4 py-4 font-mono text-[0.8125rem] text-ink-secondary">
+                            {row.solidityType}
+                          </td>
+                          <td className="px-4 py-4">
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-[3px] px-2.5 py-0.5 text-[0.75rem] font-semibold",
+                                row.isPublic
+                                  ? "bg-bg-elevated text-ink-secondary"
+                                  : "bg-status-info-soft text-status-info"
+                              )}
+                            >
+                              {row.isPublic ? "Public" : "Encrypted"}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 font-mono text-[0.8125rem] num-tabular text-ink-primary">
+                            <bdi>{activeValue}</bdi>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Split Architectural Band: 1-Bit Solvency & euint64 Bounds */}
+          <section className="grid grid-cols-1 gap-10 border-b border-border-subtle py-12 lg:grid-cols-2 lg:gap-0 lg:py-16">
+            {/* Left: 1-bit solvency attestation */}
+            <div className="flex flex-col justify-between gap-6 lg:border-e lg:border-border-subtle lg:pe-12">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <h2
+                    id="solvency-heading"
+                    className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+                  >
+                    1-bit solvency flag (repaidFlag)
+                  </h2>
+                  <SolvencyBadge
+                    solvency={solvencyResult === true ? "REPAID" : "PENDING"}
+                  />
+                </div>
+                <p className="mt-3 max-w-[54ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
+                  After exact repayment, ClearBook marks a single ebool handle
+                  publicly decryptable via FHE.makePubliclyDecryptable. Anyone
+                  can verify settlement via the Zama Testnet Relayer without
+                  exposing principal or coupon dollars.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+                <div className="flex items-center gap-3 min-w-0">
                   <ShieldCheck
                     className="h-5 w-5 shrink-0 text-solvency-repaid"
                     strokeWidth={1.75}
@@ -428,7 +415,7 @@ export function ProofShell() {
                       {facility1?.name ||
                         "Meridian Treasury 30D Settlement Proof (Facility #1)"}
                     </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs num-tabular text-ink-muted">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[0.8125rem] num-tabular text-ink-muted">
                       <CopyValue
                         value={liveRepaidHandle}
                         label="repaidFlag handle"
@@ -437,7 +424,7 @@ export function ProofShell() {
                       />
                       <span>
                         {solvencyResult === null
-                          ? "| Click to query Zama Relayer"
+                          ? "| Query Zama Relayer"
                           : `| decryptPublicValues = ${String(solvencyResult)}`}
                       </span>
                     </div>
@@ -447,99 +434,97 @@ export function ProofShell() {
                   type="button"
                   disabled={verifying}
                   onClick={() => void handleVerifySolvency()}
-                  className="press-btn hover-accent inline-flex min-h-[36px] shrink-0 items-center rounded-lg bg-accent px-3.5 text-xs font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+                  className="press-btn hover-accent inline-flex h-10 shrink-0 items-center rounded-[4px] bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {verifying ? "Verifying..." : "Verify live via Relayer"}
                 </button>
               </div>
             </div>
-          </section>
 
-          <section
-            aria-labelledby="bounds-heading"
-            className="surface-card flex flex-col justify-between gap-4 p-5 sm:p-6"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                  Arithmetic safety
+            {/* Right: euint64 overflow bounds (oversized numerals, zero inner mini-boxes) */}
+            <div className="flex flex-col justify-between gap-6 lg:ps-12">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <h2
+                    id="bounds-heading"
+                    className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+                  >
+                    euint64 overflow bounds
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-[3px] bg-status-ok-soft px-2.5 py-0.5 text-[0.75rem] font-semibold text-status-ok">
+                    <CheckCircle2
+                      className="h-3.5 w-3.5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    Verified On-Chain
+                  </span>
+                </div>
+                <p className="mt-3 max-w-[54ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
+                  Protocol caps ensure every intermediate multiplication inside
+                  synchronous clearing and O(1) scalar coupon math remains
+                  bounded safely below the 64-bit unsigned integer ceiling.
                 </p>
-                <span className="inline-flex items-center gap-1 rounded-md bg-status-ok-soft px-2 py-0.5 text-xs font-semibold text-status-ok">
-                  <CheckCircle2
-                    className="h-3.5 w-3.5"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                  Verified On-Chain
-                </span>
               </div>
-              <h2
-                id="bounds-heading"
-                className="mt-1 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-              >
-                euint64 overflow bounds
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                Protocol caps ensure every intermediate multiplication inside
-                synchronous clearing and O(1) scalar coupon math remains bounded
-                safely below the 64-bit unsigned integer ceiling.
-              </p>
-            </div>
 
-            <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-ink-muted">Max principal</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold num-tabular text-ink-primary">
-                  {formatUsd(PROTOCOL_LIMITS.maxFacilityPrincipalUsd)}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-ink-muted">Max ticket</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold num-tabular text-ink-primary">
-                  {formatUsd(PROTOCOL_LIMITS.maxTicketUsd)}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-ink-muted">Max APR</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold num-tabular text-ink-primary">
-                  20.0%
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-ink-muted">Max tenor</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold num-tabular text-ink-primary">
-                  {PROTOCOL_LIMITS.maxTenorDays}d
-                </dd>
-              </div>
-            </dl>
+              <dl className="grid grid-cols-2 divide-x divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-4 sm:divide-y-0">
+                <div className="py-4 pe-4 sm:px-4 sm:first:ps-0">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Max principal
+                  </dt>
+                  <dd className="mt-1.5 font-mono text-xl font-semibold num-tabular text-ink-primary">
+                    {formatUsd(PROTOCOL_LIMITS.maxFacilityPrincipalUsd)}
+                  </dd>
+                </div>
+                <div className="py-4 ps-4 sm:px-4">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Max ticket
+                  </dt>
+                  <dd className="mt-1.5 font-mono text-xl font-semibold num-tabular text-ink-primary">
+                    {formatUsd(PROTOCOL_LIMITS.maxTicketUsd)}
+                  </dd>
+                </div>
+                <div className="py-4 pe-4 sm:px-4">
+                  <dt className="text-[0.8125rem] text-ink-muted">Max APR</dt>
+                  <dd className="mt-1.5 font-mono text-xl font-semibold num-tabular text-ink-primary">
+                    20.0%
+                  </dd>
+                </div>
+                <div className="py-4 ps-4 sm:px-4 sm:last:pe-0">
+                  <dt className="text-[0.8125rem] text-ink-muted">Max tenor</dt>
+                  <dd className="mt-1.5 font-mono text-xl font-semibold num-tabular text-ink-primary">
+                    {PROTOCOL_LIMITS.maxTenorDays}d
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </section>
-        </div>
 
-        {/* 3. Live BSC Testnet E2E Transaction Proof Table */}
-        <section
-          aria-labelledby="tx-proof-heading"
-          className="surface-card mt-6 p-5 sm:p-6"
-        >
-          <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                {txProofRun === "browser-f4"
-                  ? "Facility #4 live browser E2E (12/12 confirmed on-chain)"
-                  : "Facility #0 seed & Facility #1 CLI lifecycle"}
-              </p>
-              <h2
-                id="tx-proof-heading"
-                className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-              >
-                Live BSC Testnet transactions
-              </h2>
-            </div>
+          {/* 3. Live BSC Testnet E2E Transaction Proof Ledger */}
+          <section
+            aria-labelledby="tx-proof-heading"
+            className="border-b border-border-subtle py-12 lg:py-16"
+          >
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+              <div>
+                <h2
+                  id="tx-proof-heading"
+                  className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+                >
+                  Live BSC Testnet transactions
+                </h2>
+                <p className="mt-2 text-[0.9375rem] text-ink-secondary">
+                  {txProofRun === "browser-f4"
+                    ? "Facility #4 live browser E2E: 12/12 confirmed on-chain"
+                    : "Facility #0 seed and Facility #1 CLI lifecycle"}{" "}
+                  (Sourcify Match {PROTOCOL_LIMITS.sourcifyMatchId})
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
               <div
                 role="tablist"
                 aria-label="Transaction proof run selector"
-                className="inline-flex rounded-lg border border-border-subtle bg-bg-inset p-1"
+                className="inline-flex shrink-0 rounded-[4px] border border-border-subtle bg-bg-elevated p-0.5"
               >
                 <button
                   type="button"
@@ -547,9 +532,9 @@ export function ProofShell() {
                   aria-selected={txProofRun === "browser-f4"}
                   onClick={() => setTxProofRun("browser-f4")}
                   className={cn(
-                    "press-btn rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "press-btn rounded-[2px] px-4 py-2 text-[0.8125rem] font-semibold transition-colors",
                     txProofRun === "browser-f4"
-                      ? "bg-bg-surface text-ink-primary shadow-sm"
+                      ? "border-b-2 border-brass bg-bg-surface text-ink-primary shadow-sm"
                       : "text-ink-secondary hover-ink"
                   )}
                 >
@@ -561,256 +546,268 @@ export function ProofShell() {
                   aria-selected={txProofRun === "cli-f1"}
                   onClick={() => setTxProofRun("cli-f1")}
                   className={cn(
-                    "press-btn rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "press-btn rounded-[2px] px-4 py-2 text-[0.8125rem] font-semibold transition-colors",
                     txProofRun === "cli-f1"
-                      ? "bg-bg-surface text-ink-primary shadow-sm"
+                      ? "border-b-2 border-brass bg-bg-surface text-ink-primary shadow-sm"
                       : "text-ink-secondary hover-ink"
                   )}
                 >
-                  Facility #0 & #1 (Seed)
+                  Facility #0 &amp; #1 (Seed)
                 </button>
               </div>
-              <span className="font-mono text-xs num-tabular text-ink-muted">
-                Match {PROTOCOL_LIMITS.sourcifyMatchId}
-              </span>
             </div>
-          </div>
 
-          {txProofRun === "browser-f4" ? (
-            <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                  Ticket A (7.5% · $8k bid)
-                </dt>
-                <dd className="mt-1 font-mono text-xs font-semibold num-tabular text-ink-primary">
-                  $5,000 filled · $3,000 refund · $30.82 coupon
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                  Ticket B (10.5% · above 9% cap)
-                </dt>
-                <dd className="mt-1 font-mono text-xs font-semibold num-tabular text-ink-primary">
-                  $0 filled · $2,000 refund · $0.00 coupon
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                  Exact 6-dec repayment
-                </dt>
-                <dd className="mt-1 font-mono text-xs font-semibold num-tabular text-ink-primary">
-                  5,030.821917 cUSDC (auto-filled)
-                </dd>
-              </div>
-              <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
-                <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                  Relayer & audit proof
-                </dt>
-                <dd className="mt-1 font-mono text-xs font-semibold num-tabular text-status-ok">
-                  repaidFlag = true · Audit ACL granted
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Live BSC Testnet transaction hashes"
-            className="mt-4 overflow-x-auto rounded-lg border border-border-subtle"
-          >
-            <table className="w-full min-w-[600px] border-collapse text-start text-sm">
-              <thead className="bg-bg-inset text-xs font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3 text-start">Lifecycle step</th>
-                  <th className="px-4 py-3 text-start">Transaction hash</th>
-                  <th className="px-4 py-3 text-end">Gas used</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle bg-bg-surface">
-                {(txProofRun === "browser-f4"
-                  ? LIVE_BROWSER_E2E_PROOFS
-                  : LIVE_E2E_TX_PROOFS
-                ).map((row) => (
-                  <tr key={row.txHash} className="hover-surface">
-                    <td className="px-4 py-2.5 font-medium text-ink-primary">
-                      {row.step}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs num-tabular">
-                      <a
-                        href={getBscScanUrl("tx", row.txHash, CHAIN_ID)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-accent underline underline-offset-2"
-                      >
-                        <span>{truncateHex(row.txHash, 12, 8)}</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    </td>
-                    <td className="px-4 py-2.5 text-end font-mono text-xs num-tabular text-ink-secondary">
-                      {row.gasUsed}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* 4. Verified FHEVM HCU Budget Meters */}
-        <section
-          aria-labelledby="hcu-heading"
-          className="surface-card mt-6 p-5 sm:p-6"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border-subtle pb-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                Measured FHEVM telemetry
-              </p>
-              <h2
-                id="hcu-heading"
-                className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-              >
-                FHEVM HCU budget meters
-              </h2>
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-inset px-3 py-1.5 font-mono text-xs num-tabular text-ink-secondary">
-              <Cpu
-                className="h-3.5 w-3.5 shrink-0 text-ink-muted"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>
-                Bytecode: {formatNumber(PROTOCOL_LIMITS.runtimeBytecodeBytes)} /{" "}
-                {formatNumber(PROTOCOL_LIMITS.eip170LimitBytes)} bytes (
-                {PROTOCOL_LIMITS.runtimeBytecodePercent}% EIP-170)
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {VERIFIED_HCU_METRICS.map((metric) => {
-              const isHighUtilization = metric.percentage >= 85;
-              return (
-                <div
-                  key={metric.id}
-                  className="rounded-lg border border-border-subtle bg-bg-inset p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink-primary">
-                        {metric.label}
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        {metric.scenario}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "font-mono text-sm font-semibold num-tabular shrink-0",
-                        isHighUtilization
-                          ? "text-status-warning"
-                          : "text-status-ok"
-                      )}
-                    >
-                      {metric.percentage.toFixed(1)}%
-                    </span>
-                  </div>
-
-                  <div
-                    role="meter"
-                    aria-label={metric.label}
-                    aria-valuemin={0}
-                    aria-valuemax={metric.limit}
-                    aria-valuenow={metric.used}
-                    className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-bg-elevated"
-                  >
-                    <div
-                      className={cn(
-                        "h-full rounded-full",
-                        isHighUtilization
-                          ? "bg-status-warning"
-                          : "bg-status-ok"
-                      )}
-                      style={{ width: `${Math.min(100, metric.percentage)}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono num-tabular text-ink-primary">
-                      {formatNumber(metric.used)} /{" "}
-                      {formatNumber(metric.limit)} HCU
-                    </span>
-                    <span className="text-ink-muted">
-                      {(100 - metric.percentage).toFixed(1)}% headroom
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-ink-secondary">
-                    {metric.note}
-                  </p>
+            {/* Oversized 4-metric architectural ticker strip (hairline vertical dividers, zero inner boxes) */}
+            {txProofRun === "browser-f4" ? (
+              <dl className="mt-8 grid grid-cols-1 divide-y divide-border-subtle border-y border-border-subtle bg-bg-surface sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+                <div className="px-5 py-5">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Ticket A (7.5% tranche, $8k bid)
+                  </dt>
+                  <dd className="mt-2 font-mono text-[0.9375rem] font-semibold num-tabular text-ink-primary">
+                    $5,000 filled · $3,000 refund
+                  </dd>
+                  <dd className="mt-0.5 font-mono text-[0.8125rem] num-tabular text-solvency-repaid">
+                    $30.82 accrued coupon
+                  </dd>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+                <div className="px-5 py-5">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Ticket B (10.5%, above 9% cap)
+                  </dt>
+                  <dd className="mt-2 font-mono text-[0.9375rem] font-semibold num-tabular text-ink-primary">
+                    $0 filled · $2,000 refund
+                  </dd>
+                  <dd className="mt-0.5 font-mono text-[0.8125rem] num-tabular text-ink-muted">
+                    $0.00 accrued coupon
+                  </dd>
+                </div>
+                <div className="px-5 py-5">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Exact 6-decimal repayment
+                  </dt>
+                  <dd className="mt-2 font-mono text-[0.9375rem] font-semibold num-tabular text-ink-primary">
+                    5,030.821917 cUSDC
+                  </dd>
+                  <dd className="mt-0.5 font-mono text-[0.8125rem] text-ink-muted">
+                    Auto-filled from EIP-712 decrypt
+                  </dd>
+                </div>
+                <div className="px-5 py-5">
+                  <dt className="text-[0.8125rem] text-ink-muted">
+                    Relayer &amp; audit proof
+                  </dt>
+                  <dd className="mt-2 font-mono text-[0.9375rem] font-semibold num-tabular text-status-ok">
+                    repaidFlag = true
+                  </dd>
+                  <dd className="mt-0.5 font-mono text-[0.8125rem] text-ink-muted">
+                    Audit ACL granted on-chain
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
 
-        {/* 5. Sourcify & Network Parity Table */}
-        <section
-          aria-labelledby="parity-heading"
-          className="surface-card mt-6 p-5 sm:p-6"
-        >
-          <div className="border-b border-border-subtle pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-              Deployment parity
-            </p>
-            <h2
-              id="parity-heading"
-              className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Live BSC Testnet transaction hashes"
+              className="mt-6 overflow-x-auto border-y border-border-subtle bg-bg-surface"
             >
-              BSC Testnet (97) to Mainnet (56)
-            </h2>
-            <p className="mt-1 text-sm text-ink-secondary">
-              ClearBook deploys with zero Solidity code changes between BSC
-              Testnet cUSDCMock and BSC Mainnet cUSDT.
-            </p>
-          </div>
-
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Network parity matrix"
-            className="mt-4 overflow-x-auto rounded-lg border border-border-subtle"
-          >
-            <table className="w-full min-w-[640px] border-collapse text-start text-sm">
-              <thead className="bg-bg-inset text-xs font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3 text-start">Attribute</th>
-                  <th className="px-4 py-3 text-start">BSC Testnet (97)</th>
-                  <th className="px-4 py-3 text-start">BSC Mainnet (56)</th>
-                  <th className="px-4 py-3 text-start">Parity note</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle bg-bg-surface">
-                {NETWORK_PARITY_ROWS.map((row) => (
-                  <tr key={row.attribute} className="hover-surface">
-                    <td className="px-4 py-3 font-medium text-ink-primary">
-                      {row.attribute}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs num-tabular text-ink-primary">
-                      {row.testnet}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs num-tabular text-ink-primary">
-                      {row.mainnet}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-ink-secondary">
-                      {row.parityNote}
-                    </td>
+              <table className="w-full min-w-[600px] border-collapse text-start text-[0.9375rem]">
+                <thead className="border-b border-border-strong bg-bg-inset/70 text-[0.8125rem] font-semibold text-ink-secondary">
+                  <tr>
+                    <th className="px-5 py-3.5 text-start">Lifecycle step</th>
+                    <th className="px-4 py-3.5 text-start">Transaction hash</th>
+                    <th className="px-5 py-3.5 text-end">Gas used</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {(txProofRun === "browser-f4"
+                    ? LIVE_BROWSER_E2E_PROOFS
+                    : LIVE_E2E_TX_PROOFS
+                  ).map((row) => (
+                    <tr key={row.txHash} className="hover-surface">
+                      <td className="px-5 py-3.5 font-medium text-ink-primary">
+                        {row.step}
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-[0.8125rem] num-tabular">
+                        <a
+                          href={getBscScanUrl("tx", row.txHash, CHAIN_ID)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-accent underline underline-offset-4"
+                        >
+                          <span>{truncateHex(row.txHash, 14, 10)}</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      </td>
+                      <td className="px-5 py-3.5 text-end font-mono text-[0.8125rem] num-tabular text-ink-secondary">
+                        {row.gasUsed}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 4. Dramatic FHEVM HCU Telemetry Band */}
+          <section
+            aria-labelledby="hcu-heading"
+            className="border-b border-border-subtle py-12 lg:py-16"
+          >
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+              <div>
+                <h2
+                  id="hcu-heading"
+                  className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+                >
+                  FHEVM HCU budget telemetry
+                </h2>
+                <p className="mt-2 max-w-[60ch] text-[0.9375rem] text-ink-secondary">
+                  Measured homomorphic compute unit consumption under worst-case
+                  8-ticket synchronous clearing and maturity settlement.
+                </p>
+              </div>
+              <div className="inline-flex shrink-0 items-center gap-2 font-mono text-[0.8125rem] num-tabular text-ink-secondary">
+                <Cpu
+                  className="h-4 w-4 shrink-0 text-brass"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>
+                  Bytecode:{" "}
+                  <strong className="text-ink-primary">
+                    {formatNumber(PROTOCOL_LIMITS.runtimeBytecodeBytes)}
+                  </strong>{" "}
+                  / {formatNumber(PROTOCOL_LIMITS.eip170LimitBytes)} bytes (
+                  {PROTOCOL_LIMITS.runtimeBytecodePercent}% EIP-170)
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-0 border-t border-border-subtle md:grid-cols-2">
+              {VERIFIED_HCU_METRICS.map((metric) => {
+                const isHighUtilization = metric.percentage >= 85;
+                return (
+                  <div
+                    key={metric.id}
+                    className="border-b border-border-subtle py-7"
+                  >
+                    <div className="flex items-end justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[0.9375rem] font-semibold text-ink-primary">
+                          {metric.label}
+                        </p>
+                        <p className="mt-0.5 text-sm text-ink-secondary">
+                          {metric.scenario}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "font-mono text-[2.25rem] font-semibold leading-none tracking-[-0.03em] num-tabular shrink-0",
+                          isHighUtilization
+                            ? "text-status-warning"
+                            : "text-status-ok"
+                        )}
+                      >
+                        {metric.percentage.toFixed(1)}%
+                      </span>
+                    </div>
+
+                    {/* Ultra-crisp 4px architectural precision bar */}
+                    <div
+                      role="meter"
+                      aria-label={metric.label}
+                      aria-valuemin={0}
+                      aria-valuemax={metric.limit}
+                      aria-valuenow={metric.used}
+                      className="mt-4 h-[4px] w-full overflow-hidden bg-bg-elevated"
+                    >
+                      <div
+                        className={cn(
+                          "h-full",
+                          isHighUtilization
+                            ? "bg-status-warning"
+                            : "bg-status-ok"
+                        )}
+                        style={{ width: `${Math.min(100, metric.percentage)}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.8125rem] num-tabular">
+                      <span className="text-ink-primary">
+                        {formatNumber(metric.used)} /{" "}
+                        {formatNumber(metric.limit)} HCU
+                      </span>
+                      <span className="text-ink-muted">
+                        {(100 - metric.percentage).toFixed(1)}% headroom
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-ink-secondary">
+                      {metric.note}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 5. Sourcify & Network Parity Ledger */}
+          <section
+            aria-labelledby="parity-heading"
+            className="pt-12 lg:pt-16"
+          >
+            <div className="mb-6">
+              <h2
+                id="parity-heading"
+                className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+              >
+                BSC Testnet (97) to Mainnet (56)
+              </h2>
+              <p className="mt-2 text-[0.9375rem] text-ink-secondary">
+                ClearBook deploys with zero Solidity code changes between BSC
+                Testnet cUSDCMock and BSC Mainnet cUSDT.
+              </p>
+            </div>
+
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Network parity matrix"
+              className="overflow-x-auto border-y border-border-subtle bg-bg-surface"
+            >
+              <table className="w-full min-w-[640px] border-collapse text-start text-[0.9375rem]">
+                <thead className="border-b border-border-strong bg-bg-inset/70 text-[0.8125rem] font-semibold text-ink-secondary">
+                  <tr>
+                    <th className="px-5 py-3.5 text-start">Attribute</th>
+                    <th className="px-4 py-3.5 text-start">BSC Testnet (97)</th>
+                    <th className="px-4 py-3.5 text-start">BSC Mainnet (56)</th>
+                    <th className="px-5 py-3.5 text-start">Parity note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {NETWORK_PARITY_ROWS.map((row) => (
+                    <tr key={row.attribute} className="hover-surface">
+                      <td className="px-5 py-4 font-medium text-ink-primary">
+                        {row.attribute}
+                      </td>
+                      <td className="px-4 py-4 font-mono text-[0.8125rem] num-tabular text-ink-primary">
+                        {row.testnet}
+                      </td>
+                      <td className="px-4 py-4 font-mono text-[0.8125rem] num-tabular text-ink-primary">
+                        {row.mainnet}
+                      </td>
+                      <td className="px-5 py-4 text-sm text-ink-secondary">
+                        {row.parityNote}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </main>
 
       <ConnectWalletModal

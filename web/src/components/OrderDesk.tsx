@@ -159,7 +159,7 @@ export function OrderDesk({
     {
       id: "encrypt",
       stepNumber: 2,
-      label: "Encrypt commitment in browser WASM",
+      label: "Browser encrypts amount before sending on-chain",
       detail:
         fheStatus === "single-thread"
           ? "Single-thread mode active (fallback)"
@@ -213,34 +213,34 @@ export function OrderDesk({
   return (
     <section
       aria-labelledby="desk-facility-title"
-      className="surface-card flex flex-col gap-5 p-5 sm:p-6 min-w-0"
+      className="surface-card flex min-w-0 flex-col gap-6 p-6 sm:p-8"
     >
       {/* Facility Header & Metadata Strip */}
-      <div className="border-b border-border-subtle pb-4">
+      <div className="border-b border-border-subtle pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs num-tabular text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
               {facility.code}
             </span>
             <FacilityStateBadge state={facility.state} />
             <SolvencyBadge solvency={facility.solvency} />
           </div>
-          <span className="font-mono text-xs num-tabular text-ink-secondary">
+          <span className="font-mono text-[0.8125rem] num-tabular text-ink-secondary">
             {facility.ticketCount} / {facility.maxTickets} tickets
           </span>
         </div>
 
         <h2
           id="desk-facility-title"
-          className="mt-2 font-serif text-[clamp(1.375rem,2vw,1.875rem)] font-semibold leading-tight tracking-[-0.015em] text-ink-primary"
+          className="mt-2.5 font-serif text-[clamp(1.75rem,2.4vw,2.25rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink-primary"
         >
           {facility.name}
         </h2>
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-ink-muted">Issuer</dt>
-            <dd className="mt-0.5">
+            <dt className="text-[0.8125rem] text-ink-muted">Issuer</dt>
+            <dd className="mt-1">
               <CopyValue
                 value={facility.issuerAddress}
                 label="issuer address"
@@ -250,35 +250,35 @@ export function OrderDesk({
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Tenor</dt>
-            <dd className="mt-0.5 font-mono text-[0.8125rem] font-medium num-tabular text-ink-primary">
+            <dt className="text-[0.8125rem] text-ink-muted">Tenor</dt>
+            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
               {facility.tenorDays} days
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Maturity (UTC)</dt>
-            <dd className="mt-0.5 font-mono text-[0.8125rem] font-medium num-tabular text-ink-primary">
+            <dt className="text-[0.8125rem] text-ink-muted">Maturity (UTC)</dt>
+            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
               {formatDateUtc(facility.maturityTimestamp)}
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Ticket cap</dt>
-            <dd className="mt-0.5 font-mono text-[0.8125rem] font-medium num-tabular text-ink-primary">
+            <dt className="text-[0.8125rem] text-ink-muted">Ticket cap</dt>
+            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
               {formatUsd(facility.ticketCapUsd)}
             </dd>
           </div>
         </dl>
       </div>
 
-      {/* Encrypted Parameters Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
+      {/* Inset Cryptographic Ledger Bar (single hairline-divided bar, zero nested boxes) */}
+      <div className="grid grid-cols-1 divide-y divide-border-subtle border-y border-s-2 border-y-border-subtle border-s-brass bg-bg-inset sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">
+            <span className="text-[0.8125rem] font-medium text-ink-secondary">
               Target principal (euint64)
             </span>
             <Lock
-              className="h-3.5 w-3.5 text-status-info"
+              className="h-3.5 w-3.5 text-brass"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -292,13 +292,13 @@ export function OrderDesk({
             />
           </div>
         </div>
-        <div className="rounded-lg border border-border-subtle bg-bg-inset p-3">
+        <div className="px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">
+            <span className="text-[0.8125rem] font-medium text-ink-secondary">
               Max APR ceiling (euint16)
             </span>
             <Lock
-              className="h-3.5 w-3.5 text-status-info"
+              className="h-3.5 w-3.5 text-brass"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -323,26 +323,26 @@ export function OrderDesk({
       ) : null}
 
       {/* Lender Sealed Ticket Form (OPEN state) */}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-medium text-ink-primary">
+            <span className="text-[0.9375rem] font-semibold text-ink-primary">
               Public yield tranche
             </span>
-            <span className="text-xs text-ink-muted">
+            <span className="text-[0.8125rem] text-ink-muted">
               Select target APR tier
             </span>
           </div>
 
-          {/* 5-button segmented control with zero-bounce sliding thumb */}
+          {/* 5-button segmented control with brass active hairline */}
           <div
             role="radiogroup"
             aria-label="Public yield tranches"
-            className="relative mt-2 grid grid-cols-5 rounded-[10px] border border-border-subtle bg-bg-elevated p-1"
+            className="relative mt-2.5 grid grid-cols-5 rounded-[4px] border border-border-subtle bg-bg-elevated p-0.5"
           >
             <span
               aria-hidden="true"
-              className="pill-thumb pointer-events-none absolute inset-y-1 start-1 w-[calc(20%-1.6px)] rounded-[6px] bg-bg-surface shadow-sm"
+              className="pill-thumb pointer-events-none absolute inset-y-0.5 start-0.5 w-[calc(20%-0.8px)] border-b-2 border-brass bg-bg-surface shadow-sm"
               style={{
                 transform: `translateX(${selectedTrancheIndex * 100}%)`,
               }}
@@ -358,7 +358,7 @@ export function OrderDesk({
                   disabled={!isOpen}
                   onClick={() => setSelectedTrancheIndex(idx)}
                   className={cn(
-                    "relative z-10 inline-flex h-9 items-center justify-center rounded-[6px] font-mono text-xs font-semibold num-tabular transition-colors duration-150 sm:text-[0.8125rem]",
+                    "relative z-10 inline-flex h-10 items-center justify-center rounded-[2px] font-mono text-[0.8125rem] font-semibold num-tabular transition-colors duration-150 sm:text-sm",
                     selected ? "text-ink-primary" : "text-ink-secondary hover-ink",
                     !isOpen && "cursor-not-allowed opacity-60"
                   )}
@@ -368,7 +368,7 @@ export function OrderDesk({
               );
             })}
           </div>
-          <p className="mt-1.5 text-xs text-ink-muted">
+          <p className="mt-2 text-[0.8125rem] text-ink-muted">
             Yield tranches are public tiers. Commitment amounts, issuer target
             principal, and max APR ceiling remain encrypted (euint64).
           </p>
@@ -379,11 +379,11 @@ export function OrderDesk({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <label
               htmlFor="commitment-amount-input"
-              className="text-sm font-medium text-ink-primary"
+              className="text-[0.9375rem] font-semibold text-ink-primary"
             >
               Commitment amount ({wallet.chainId === 56 ? "cUSDT" : "cUSDC"})
             </label>
-            <div className="flex items-center gap-2 text-xs text-ink-secondary">
+            <div className="flex items-center gap-2.5 text-[0.8125rem] text-ink-secondary">
               <span className="font-mono num-tabular">
                 Balance:{" "}
                 {wallet.cUsdcBalanceUsd !== undefined
@@ -398,7 +398,7 @@ export function OrderDesk({
                 <button
                   type="button"
                   onClick={onOpenShieldModal}
-                  className="font-semibold text-accent underline underline-offset-2"
+                  className="font-semibold text-accent underline underline-offset-4"
                 >
                   Get test cUSDC
                 </button>
@@ -406,10 +406,10 @@ export function OrderDesk({
             </div>
           </div>
 
-          <div className="relative mt-1.5">
+          <div className="relative mt-2">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center font-mono text-base font-semibold text-ink-muted"
+              className="pointer-events-none absolute inset-y-0 start-4 flex items-center font-mono text-2xl font-medium text-ink-muted"
             >
               $
             </span>
@@ -427,7 +427,7 @@ export function OrderDesk({
               aria-describedby={
                 amountError ? "commitment-error" : "commitment-hint"
               }
-              className="w-full rounded-lg border border-border-control bg-bg-surface py-3 pe-4 ps-8 font-mono text-xl font-semibold num-tabular text-ink-primary disabled:cursor-not-allowed disabled:bg-bg-inset disabled:opacity-60 sm:text-2xl"
+              className="w-full rounded-[4px] border border-border-control bg-bg-surface py-3.5 pe-4 ps-10 font-mono text-2xl font-semibold num-tabular text-ink-primary disabled:cursor-not-allowed disabled:bg-bg-inset disabled:opacity-60 sm:text-3xl"
               placeholder="2500000"
             />
           </div>
@@ -435,88 +435,72 @@ export function OrderDesk({
           {amountError ? (
             <p
               id="commitment-error"
-              className="mt-1.5 text-xs font-medium text-status-danger"
+              className="mt-2 text-[0.8125rem] font-medium text-status-danger"
             >
               {amountError}
             </p>
           ) : (
-            <p id="commitment-hint" className="mt-1.5 text-xs text-ink-muted">
+            <p id="commitment-hint" className="mt-2 text-[0.8125rem] text-ink-muted">
               Maximum ticket cap: {formatUsd(facility.ticketCapUsd)}. All
               intermediate coupon products are bounded safely inside euint64.
             </p>
           )}
         </div>
 
-        {/* Deterministic 3-step execution rail */}
-        <div className="rounded-lg border border-border-subtle bg-bg-inset p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-            Execution sequence
-          </p>
-          <ol className="mt-3 space-y-2.5">
+        {/* Hairline-divided 3-step execution ledger (redundant operator button removed) */}
+        <div className="border-y border-border-subtle py-4">
+          <ol className="divide-y divide-border-subtle">
             {executionSteps.map((step) => (
               <li
                 key={step.id}
-                className="flex items-start justify-between gap-3 text-sm"
+                className="flex items-start gap-3.5 py-2.5 first:pt-0 last:pb-0 text-sm"
               >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span
+                <span
+                  className={cn(
+                    "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] border font-mono text-[0.75rem] font-semibold num-tabular",
+                    step.status === "done"
+                      ? "border-status-ok bg-status-ok-soft text-status-ok"
+                      : step.status === "active"
+                        ? "border-brass bg-brass-soft text-brass"
+                        : step.status === "error"
+                          ? "border-status-danger bg-status-danger-soft text-status-danger"
+                          : "border-border-control bg-bg-surface text-ink-muted"
+                  )}
+                  aria-hidden="true"
+                >
+                  {step.status === "done" ? (
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  ) : (
+                    step.stepNumber
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p
                     className={cn(
-                      "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[0.7rem] font-semibold num-tabular",
-                      step.status === "done"
-                        ? "border-status-ok bg-status-ok-soft text-status-ok"
-                        : step.status === "active"
-                          ? "border-accent bg-accent-soft text-accent"
-                          : step.status === "error"
-                            ? "border-status-danger bg-status-danger-soft text-status-danger"
-                            : "border-border-control bg-bg-surface text-ink-muted"
+                      "text-sm font-semibold",
+                      step.status === "error"
+                        ? "text-status-danger"
+                        : "text-ink-primary"
                     )}
-                    aria-hidden="true"
                   >
-                    {step.status === "done" ? (
-                      <Check className="h-3 w-3" strokeWidth={2.5} />
-                    ) : (
-                      step.stepNumber
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p
-                      className={cn(
-                        "text-xs font-semibold",
-                        step.status === "error"
-                          ? "text-status-danger"
-                          : "text-ink-primary"
-                      )}
-                    >
-                      {step.label}
-                    </p>
-                    <p className="text-xs text-ink-secondary">{step.detail}</p>
-                  </div>
+                    {step.label}
+                  </p>
+                  <p className="text-[0.8125rem] text-ink-secondary">
+                    {step.detail}
+                  </p>
                 </div>
-
-                {step.id === "operator" &&
-                !wallet.operatorApproved &&
-                wallet.connected &&
-                isOpen ? (
-                  <button
-                    type="button"
-                    onClick={onSetOperator}
-                    className="press-btn hover-surface inline-flex h-7 shrink-0 items-center rounded-md border border-border-control bg-bg-surface px-2.5 text-xs font-semibold text-ink-primary whitespace-nowrap"
-                  >
-                    Set ERC-7984 operator
-                  </button>
-                ) : null}
               </li>
             ))}
           </ol>
         </div>
 
-        {/* Primary CTA + Synchronous FHE Book Clearing */}
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        {/* Single clean Primary CTA + Synchronous FHE Book Clearing */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="submit"
             disabled={wallet.connected && (!isOpen || isWrongChain || txPending)}
             aria-busy={txPending || undefined}
-            className="press-btn hover-accent inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="press-btn hover-accent inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[4px] bg-accent px-6 text-[0.9375rem] font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Lock className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>
@@ -541,38 +525,38 @@ export function OrderDesk({
               facility.ticketCount === 0
             }
             onClick={() => onClearBook?.(facility.id)}
-            className="press-btn hover-surface inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-border-control bg-bg-surface px-4 text-sm font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="press-btn hover-surface inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-[4px] border border-border-control bg-bg-surface px-5 text-[0.9375rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>Clear book in FHE</span>
           </button>
         </div>
 
-        <p className="text-xs text-ink-muted">
+        <p className="text-[0.8125rem] text-ink-muted">
           Clear book runs in one synchronous on-chain FHE transaction with no
           async KMS wait. Worst-case 8 tickets x 5 tiers uses 65.1% global HCU.
         </p>
       </form>
 
       {/* Contextual Issuer Controls Drawer / Panel */}
-      <div className="border-t border-border-subtle pt-4">
+      <div className="border-t border-border-subtle pt-5">
         <button
           type="button"
           onClick={() => setIssuerPanelOpen((prev) => !prev)}
           aria-expanded={issuerPanelOpen}
-          className="press-btn hover-surface flex w-full items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3.5 py-2.5 text-start"
+          className="press-btn hover-surface flex w-full items-center justify-between gap-2 rounded-[4px] border border-border-subtle bg-bg-inset px-4 py-3 text-start"
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <ShieldCheck
-              className="h-4 w-4 shrink-0 text-ink-muted"
+              className="h-4 w-4 shrink-0 text-brass"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <span className="text-sm font-semibold text-ink-primary">
               Issuer controls
             </span>
-            <span className="hidden sm:inline text-xs text-ink-muted">
-              Facility lifecycle & solvency proof
+            <span className="hidden sm:inline text-[0.8125rem] text-ink-muted">
+              Facility lifecycle &amp; solvency proof
             </span>
           </div>
           {issuerPanelOpen ? (
@@ -591,13 +575,13 @@ export function OrderDesk({
         </button>
 
         {issuerPanelOpen ? (
-          <div className="mt-3 space-y-3 rounded-lg border border-border-subtle bg-bg-surface p-4">
+          <div className="mt-4 space-y-4 border-t border-border-subtle pt-4">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={txPending}
                 onClick={onCreateFacility}
-                className="press-btn hover-surface inline-flex min-h-[38px] items-center justify-center rounded-lg border border-border-control bg-bg-inset px-3 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-inset px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Create facility
               </button>
@@ -606,7 +590,7 @@ export function OrderDesk({
                 type="button"
                 disabled={!isCleared || !wallet.isIssuer || txPending}
                 onClick={() => onDrawDown?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[38px] items-center justify-center rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Draw down raised principal
               </button>
@@ -615,7 +599,7 @@ export function OrderDesk({
                 type="button"
                 disabled={(!isDrawn && !isCleared) || !wallet.isIssuer || txPending}
                 onClick={() => onDecryptIssuerTotals?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[38px] items-center justify-center rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Decrypt clearing totals
               </button>
@@ -624,14 +608,14 @@ export function OrderDesk({
                 type="button"
                 disabled={(!isRepaid && !isDrawn && !facility.hasRepaymentSubmission) || txPending}
                 onClick={() => onPublishSolvency?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[38px] items-center justify-center rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Verify 1-bit solvency proof
               </button>
             </div>
 
             {wallet.isIssuer && (isDrawn || isCleared) ? (
-              <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-border-subtle pt-4">
                 <input
                   type="text"
                   inputMode="decimal"
@@ -639,7 +623,7 @@ export function OrderDesk({
                   onChange={(e) => setRepayAmountInput(e.target.value)}
                   placeholder="Exact repayment USD (e.g. 50308.21)"
                   aria-label="Exact repayment amount in USD"
-                  className="min-w-0 flex-1 rounded-lg border border-border-control bg-bg-surface px-3 py-2 font-mono text-xs num-tabular text-ink-primary"
+                  className="min-w-0 flex-1 rounded-[4px] border border-border-control bg-bg-surface px-3.5 py-2.5 font-mono text-[0.8125rem] num-tabular text-ink-primary"
                 />
                 <button
                   type="button"
@@ -652,15 +636,15 @@ export function OrderDesk({
                       onRepayFacility?.(facility.id);
                     }
                   }}
-                  className="press-btn hover-surface inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-lg border border-border-control bg-bg-surface px-3 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="press-btn hover-surface inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Repay principal + interest
                 </button>
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-              <p className="max-w-[46ch] text-xs text-ink-secondary">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4">
+              <p className="max-w-[48ch] text-[0.8125rem] text-ink-secondary">
                 Repayment note: partial or underfunded transfers auto-refund
                 safely without moving facility state.
               </p>
@@ -668,7 +652,7 @@ export function OrderDesk({
                 type="button"
                 disabled={!isOpen || !wallet.connected || isWrongChain || txPending}
                 onClick={() => onCancelExpired?.(facility.id)}
-                className="press-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-status-danger/50 bg-status-danger-soft px-3 text-xs font-semibold text-status-danger disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-status-danger/50 bg-status-danger-soft px-3.5 text-[0.8125rem] font-semibold text-status-danger disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <XCircle
                   className="h-3.5 w-3.5 shrink-0"

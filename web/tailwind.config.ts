@@ -31,6 +31,10 @@ const config: Config = {
           ink: "var(--accent-ink)",
           soft: "var(--accent-soft)",
         },
+        brass: {
+          DEFAULT: "var(--brass)",
+          soft: "var(--brass-soft)",
+        },
         solvency: {
           repaid: "var(--solvency-repaid)",
           "repaid-soft": "var(--solvency-repaid-soft)",
@@ -58,7 +62,7 @@ const config: Config = {
         popover: "var(--shadow-popover)",
       },
       maxWidth: {
-        desk: "1280px",
+        desk: "100%",
       },
       transitionTimingFunction: {
         clearbook: "var(--ease-out)",

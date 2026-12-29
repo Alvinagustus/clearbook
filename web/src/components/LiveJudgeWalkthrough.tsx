@@ -350,133 +350,154 @@ export function LiveJudgeWalkthrough({
   return (
     <section
       aria-labelledby="judge-walkthrough-heading"
-      className="surface-card mb-6 p-5 sm:p-6"
+      className="border-b border-border-subtle pb-12 pt-10 lg:pb-14 lg:pt-12"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-            60-second judge demo (no wallet required)
-          </p>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,0.66fr)] lg:gap-12">
+        {/* Left editorial column (sticky on desktop) */}
+        <div className="lg:sticky lg:top-24 lg:self-start">
           <h2
             id="judge-walkthrough-heading"
-            className="mt-0.5 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
+            className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
           >
             Live end-to-end verification suite
           </h2>
-          <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-ink-secondary">
+          <p className="mt-3 max-w-[42ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
             Runs 6 real read-only checks directly from your browser against BSC
             Testnet (97) RPC, Zama FHEVM WASM, Zama Testnet Relayer, and
             Sourcify. Zero wallet connection or testnet gas needed.
           </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              disabled={running}
+              onClick={() => void runSuite()}
+              className="press-btn hover-accent inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-accent-ink disabled:opacity-60"
+            >
+              {running ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : hasRun ? (
+                <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>
+                {running
+                  ? "Running live checks..."
+                  : hasRun
+                    ? "Re-run live suite"
+                    : "Run 60s live verification"}
+              </span>
+            </button>
+
+            {hasRun && !running ? (
+              <span className="font-mono text-[0.8125rem] font-semibold num-tabular text-ink-primary">
+                {passedCount}/{checks.length} passed
+                {totalMs !== null ? ` (${(totalMs / 1000).toFixed(1)}s)` : ""}
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          {hasRun && !running ? (
-            <span className="font-mono text-xs font-semibold num-tabular text-ink-secondary">
-              {passedCount}/{checks.length} passed
-              {totalMs !== null ? ` (${(totalMs / 1000).toFixed(1)}s)` : ""}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => void runSuite()}
-            className="press-btn hover-accent inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink disabled:opacity-60"
-          >
-            {running ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : hasRun ? (
-              <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span>
-              {running
-                ? "Running live checks..."
-                : hasRun
-                  ? "Re-run live suite"
-                  : "Run 60s live verification"}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <ol className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-        {checks.map((item) => (
-          <li
-            key={item.id}
-            className="flex items-start justify-between gap-3 rounded-lg border border-border-subtle bg-bg-inset/70 p-3.5"
-          >
-            <div className="flex min-w-0 items-start gap-2.5">
-              <span className="mt-0.5 shrink-0">
-                {item.status === "pass" ? (
-                  <CheckCircle2
-                    className="h-4 w-4 text-status-ok"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                ) : item.status === "fail" ? (
-                  <AlertTriangle
-                    className="h-4 w-4 text-status-danger"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                ) : item.status === "running" ? (
-                  <Loader2
-                    className="h-4 w-4 animate-spin text-accent"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Circle
-                    className="h-4 w-4 text-ink-muted"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                )}
+        {/* Right full-width numbered verification ledger (hairline dividers, zero inner cards) */}
+        <ol className="divide-y divide-border-subtle border-y border-border-subtle">
+          {checks.map((item) => (
+            <li
+              key={item.id}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 py-5 sm:gap-6"
+            >
+              {/* Large editorial index numeral */}
+              <span
+                aria-hidden="true"
+                className="font-serif text-[1.75rem] font-semibold leading-none tracking-[-0.02em] num-tabular text-brass sm:text-[2rem]"
+              >
+                {String(item.step).padStart(2, "0")}
               </span>
 
+              {/* Title, subtitle, live telemetry */}
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-ink-primary">
-                  {item.step}. {item.title}
-                </p>
-                <p className="mt-0.5 text-[0.75rem] text-ink-muted">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-sans text-[0.9375rem] font-semibold leading-snug text-ink-primary">
+                    {item.title}
+                  </h3>
+                  {item.status === "pass" ? (
+                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-status-ok-soft px-2 py-0.5 text-[0.75rem] font-semibold text-status-ok">
+                      <CheckCircle2
+                        className="h-3.5 w-3.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      Pass
+                    </span>
+                  ) : item.status === "fail" ? (
+                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-status-danger-soft px-2 py-0.5 text-[0.75rem] font-semibold text-status-danger">
+                      <AlertTriangle
+                        className="h-3.5 w-3.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      Fail
+                    </span>
+                  ) : item.status === "running" ? (
+                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-accent-soft px-2 py-0.5 text-[0.75rem] font-semibold text-accent">
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                      Running
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink-muted">
+                      <Circle
+                        className="h-3 w-3"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      Ready
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-1 text-sm text-ink-secondary">
                   {item.subtitle}
                 </p>
+
                 <p
                   className={
                     item.status === "pass"
-                      ? "mt-1.5 break-all font-mono text-[0.75rem] text-ink-primary"
+                      ? "mt-2 break-all font-mono text-[0.8125rem] num-tabular text-ink-primary"
                       : item.status === "fail"
-                        ? "mt-1.5 break-all font-mono text-[0.75rem] text-status-danger"
-                        : "mt-1.5 font-mono text-[0.75rem] text-ink-muted"
+                        ? "mt-2 break-all font-mono text-[0.8125rem] num-tabular text-status-danger"
+                        : "mt-2 font-mono text-[0.8125rem] num-tabular text-ink-muted"
                   }
                 >
                   {item.detail}
                 </p>
               </div>
-            </div>
 
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              {item.durationMs !== undefined ? (
-                <span className="font-mono text-[0.6875rem] num-tabular text-ink-muted">
-                  {item.durationMs}ms
-                </span>
-              ) : null}
-              {item.proofUrl && item.proofLabel ? (
-                <a
-                  href={item.proofUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-accent underline underline-offset-2"
-                >
-                  <span>{item.proofLabel}</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
+              {/* Trailing millisecond telemetry & proof link */}
+              <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
+                {item.durationMs !== undefined ? (
+                  <span className="font-mono text-[0.8125rem] font-medium num-tabular text-ink-secondary">
+                    {item.durationMs}ms
+                  </span>
+                ) : null}
+                {item.proofUrl && item.proofLabel ? (
+                  <a
+                    href={item.proofUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-accent underline underline-offset-4 whitespace-nowrap"
+                  >
+                    <span>{item.proofLabel}</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
