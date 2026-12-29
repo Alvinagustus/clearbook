@@ -292,7 +292,7 @@ export function useClearBookData(
   }, [fetchAll]);
 
   // Automatically resolve public 1-bit repayment status via Zama Relayer
-  // for any facility with a repayment submission not yet cached as repaid.
+  // for any facility with a repayment submission.
   useEffect(() => {
     if (!sdk || facilities.length === 0) return;
     const pending = facilities.filter(
@@ -300,38 +300,52 @@ export function useClearBookData(
         f.hasRepaymentSubmission &&
         f.repaidFlagHandle &&
         f.repaidFlagHandle !== ZERO_HANDLE &&
-        publicRepaidMap[f.id] !== true &&
         !autoCheckedHandlesRef.current.has(f.repaidFlagHandle)
     );
     if (pending.length === 0) return;
 
-    const handles = pending.map((f) => f.repaidFlagHandle as `0x${string}`);
-    for (const h of handles) autoCheckedHandlesRef.current.add(h);
+    for (const f of pending) {
+      autoCheckedHandlesRef.current.add(f.repaidFlagHandle as string);
+    }
 
     let cancelled = false;
-    void sdk.decryption
-      .decryptPublicValues(handles)
-      .then((res) => {
-        if (cancelled) return;
-        const updates: Record<number, boolean> = {};
-        for (const f of pending) {
-          const val = res.clearValues[f.repaidFlagHandle as `0x${string}`];
+    void Promise.allSettled(
+      pending.map(async (f) => {
+        const handle = f.repaidFlagHandle as `0x${string}`;
+        try {
+          const clear = await sdk.decryption.decryptPublicValues([handle], {
+            proof: false,
+          });
+          const raw = clear[handle];
           const isRepaid =
-            val === true || val === 1n || val === 1 || val === "1" || val === "true";
-          updates[f.id] = isRepaid;
-        }
-        if (Object.keys(updates).length > 0) {
-          setPublicRepaidMap((prev) => ({ ...prev, ...updates }));
+            raw === true ||
+            raw === 1n ||
+            raw === 1 ||
+            raw === "1" ||
+            raw === "true";
+          return { id: f.id, handle, isRepaid };
+        } catch {
+          autoCheckedHandlesRef.current.delete(handle);
+          return null;
         }
       })
-      .catch(() => {
-        // Silent background fallback; user can still click Verify repayment manually.
-      });
+    ).then((results) => {
+      if (cancelled) return;
+      const updates: Record<number, boolean> = {};
+      for (const entry of results) {
+        if (entry.status === "fulfilled" && entry.value) {
+          updates[entry.value.id] = entry.value.isRepaid;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        setPublicRepaidMap((prev) => ({ ...prev, ...updates }));
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [sdk, facilities, publicRepaidMap]);
+  }, [sdk, facilities]);
 
   const displayedFacilities = useMemo(() => {
     return facilities.map((f) => {

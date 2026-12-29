@@ -964,7 +964,9 @@ export function useClearBookActions({
         const boolVal = raw === true || raw === 1n || raw === "true" || raw === "1";
         setPublicRepaid(facilityId, boolVal);
         onNotice(
-          `Zama Relayer verified 1-bit repaidFlag for Facility #${facilityId}: ${String(boolVal)}.`
+          boolVal
+            ? "Repayment verified on BNB Chain via Zama Relayer."
+            : "Zama Relayer confirmed this loan has not been repaid yet."
         );
         return boolVal;
       } catch (err) {
