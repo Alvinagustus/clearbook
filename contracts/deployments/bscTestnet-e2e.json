@@ -1,0 +1,26 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "clearBookAddress": "0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF",
+  "settlementToken": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlyingToken": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+  "deployer": "0xc5709A4ac77Da3C3531DcdCfB6fD6C84DC93b5B6",
+  "facility0OpenId": 0,
+  "facility1SettledId": 1,
+  "facility1RepaidFlagHandle": "0x08667d4a40f1f1ae4294699f489619b8487560878dff00000000000000610000",
+  "txs": {
+    "seedFacility0": "0xfcb68083295b3ef8dd2dc62bce880fa2100f7289419fa2e0568556edd2ab6e1c",
+    "mintUsdc": "0x3cd84fd99d084902e3dbe4e6c0a3657352010d3a49cfb5157ec618570e0cfec5",
+    "approveUsdc": "0x0b9e5a75c10814ab148d07f2b6d80b8428a359234da8396aa857e58f9d0c36e1",
+    "wrapCusdc": "0xce5a1bc47593ed48a0e1ea601137d41dec67e00617ccd858e8616897bdfb8233",
+    "setOperator": "0x31f9b16b056e61bb465e957a9668c9ac8f7221b14cffdfca5a0570060a045e94",
+    "createFacility1": "0xabbaf335936dc5a4e5ceba9f85f393314220241d7e351ea6e29e0aaaa0b4f72a",
+    "submitTicket1": "0x81db2d0a9fcc1f1b5092489548996a944bc727c46f37648fe58f7c19e14e28a7",
+    "clearBook1": "0x6eca1169cb453c1166008415885f39a77b7a35ce75f3c2611e94eb68808ff89e",
+    "drawProceeds1": "0xddcb2deb2bbff342a729821bf450baaf436e5be01c4d1c4e8bd315be26d6064b",
+    "claimRefund1": "0x113348df95c1404e637db5095af4370eb98f330693a2eb1ba2bd3c0f55dcd88b",
+    "repayFacility1": "0x3c9675246030d4638b829a94d01b21e2069da848b6e7a477c359771bb2c51f2b",
+    "claimRepayment1": "0x89ec6429f6ecf3c6abf4fb5b0b76b9b020d6ae1e1d7c9d224131730459e84839"
+  },
+  "timestamp": "2026-12-29T11:23:26.376Z"
+}

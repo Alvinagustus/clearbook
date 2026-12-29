@@ -1,0 +1,44 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+contracts/.env
+contracts/.env.*
+!contracts/.env.example
+web/qa-shots/
+.specify/
+specs/
+DESIGN.md
+docs/SUBMISSION.md
+web/tests/e2e-live-testnet.mjs
+*.tar.gz
+web/.env
+web/.env.*
+!web/.env.example
+*.pem
+*.key
+
+# Node and build artifacts
+node_modules/
+contracts/node_modules/
+web/node_modules/
+artifacts/
+contracts/artifacts/
+cache/
+contracts/cache/
+typechain-types/
+contracts/typechain-types/
+coverage/
+contracts/coverage/
+.next/
+web/.next/
+out/
+web/out/
+dist/
+build/
+
+# Logs and OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

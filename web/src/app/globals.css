@@ -1,0 +1,325 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme="light"] {
+  /* Surfaces (60 / 30 / 10 warm alabaster hierarchy) */
+  --bg-primary: #f5f2eb;
+  --bg-surface: #fcfbf8;
+  --bg-elevated: #eae5d9;
+  --bg-inset: #efebe1;
+  --header-scrolled: rgba(245, 242, 235, 0.92);
+
+  /* Typography */
+  --ink-primary: #14221d;
+  --ink-secondary: #405049;
+  --ink-muted: #596962;
+
+  /* Borders: decorative hairlines vs >= 3:1 interactive boundaries */
+  --border-subtle: #dcd6c8;
+  --border-strong: #c2ba9f;
+  --border-control: #7e7768;
+
+  /* Brand Accent (single primary CTA per view) */
+  --accent: #134e3e;
+  --accent-hover: #0d3c2f;
+  --accent-ink: #f8f6f0;
+  --accent-soft: rgba(19, 78, 62, 0.09);
+
+  /* Semantic Roles */
+  --solvency-repaid: #136b4b;
+  --solvency-repaid-soft: rgba(19, 107, 75, 0.1);
+  --solvency-default: #9e3228;
+  --solvency-default-soft: rgba(158, 50, 40, 0.1);
+  --status-ok: #136b4b;
+  --status-ok-soft: rgba(19, 107, 75, 0.1);
+  --status-warning: #7d5817;
+  --status-warning-soft: rgba(125, 88, 23, 0.11);
+  --status-danger: #a12626;
+  --status-danger-soft: rgba(161, 38, 38, 0.1);
+  --status-info: #1e4e6e;
+  --status-info-soft: rgba(30, 78, 110, 0.1);
+
+  /* Focus & Media */
+  --focus-ring: #0f5c48;
+  --img-outline: oklch(0 0 0 / 0.1);
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(20, 34, 29, 0.05),
+    0 8px 24px rgba(20, 34, 29, 0.06);
+  --shadow-popover: 0 2px 6px rgba(20, 34, 29, 0.08),
+    0 16px 36px rgba(20, 34, 29, 0.12);
+
+  /* Motion tokens (zero bounce) */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-panel: 350ms;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  /* Surfaces (nocturnal forest-obsidian) */
+  --bg-primary: #0b1210;
+  --bg-surface: #121d1a;
+  --bg-elevated: #192824;
+  --bg-inset: #0e1714;
+  --header-scrolled: rgba(11, 18, 16, 0.92);
+
+  /* Typography */
+  --ink-primary: #f2efe9;
+  --ink-secondary: #98aba4;
+  --ink-muted: #82968f;
+
+  /* Borders */
+  --border-subtle: #20332d;
+  --border-strong: #324d45;
+  --border-control: #5b786f;
+
+  /* Brand Accent */
+  --accent: #d4af6a;
+  --accent-hover: #e3c27f;
+  --accent-ink: #0b1210;
+  --accent-soft: rgba(212, 175, 106, 0.14);
+
+  /* Semantic Roles */
+  --solvency-repaid: #4cc396;
+  --solvency-repaid-soft: rgba(76, 195, 150, 0.14);
+  --solvency-default: #f08072;
+  --solvency-default-soft: rgba(240, 128, 114, 0.14);
+  --status-ok: #4cc396;
+  --status-ok-soft: rgba(76, 195, 150, 0.14);
+  --status-warning: #e0b25a;
+  --status-warning-soft: rgba(224, 178, 90, 0.14);
+  --status-danger: #f27970;
+  --status-danger-soft: rgba(242, 121, 112, 0.14);
+  --status-info: #78b4dc;
+  --status-info-soft: rgba(120, 180, 220, 0.14);
+
+  /* Focus & Media */
+  --focus-ring: #e3c27f;
+  --img-outline: oklch(1 0 0 / 0.1);
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28),
+    0 10px 28px rgba(0, 0, 0, 0.34);
+  --shadow-popover: 0 4px 10px rgba(0, 0, 0, 0.36),
+    0 18px 42px rgba(0, 0, 0, 0.52);
+
+  color-scheme: dark;
+}
+
+/* Theme switch transition suppression so colors snap cleanly without smearing */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-primary);
+    color: var(--ink-primary);
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    scroll-padding-block-start: 72px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: clip;
+    background-color: var(--bg-primary);
+    color: var(--ink-primary);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cormorant), Georgia, serif;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* iOS zoom floor: every input stays >= 1rem on mobile */
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* Elevated surfaces carry transparent border for Windows Forced-Colors mode */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-card);
+  border-radius: 16px;
+}
+
+.surface-popover {
+  background-color: var(--bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-popover);
+  border-radius: 16px;
+}
+
+@media (forced-colors: active) {
+  .surface-card,
+  .surface-popover {
+    border-color: CanvasText;
+  }
+}
+
+/* Tabular numbers utility using standard CSS property */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary press feedback (zero bounce, never applied to disabled controls) */
+.press-btn {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.press-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Sliding segmented indicator track (zero bounce) */
+.pill-thumb {
+  transition-property: transform, width, opacity;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Native dialog polish & scroll containment */
+dialog.clearbook-dialog {
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  max-width: min(520px, calc(100% - 2rem));
+  width: 100%;
+  overscroll-behavior: contain;
+}
+
+dialog.clearbook-dialog::backdrop {
+  background-color: rgba(11, 18, 16, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.clearbook-dialog[open] {
+    animation: dialog-enter var(--dur-panel) var(--ease-out) both;
+  }
+
+  @keyframes dialog-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+/* Hover-only interactions gated to true pointer devices */
+@media (hover: hover) {
+  .hover-surface:hover {
+    background-color: var(--bg-elevated);
+  }
+
+  .hover-accent:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+
+  .hover-border-strong:hover {
+    border-color: var(--border-strong);
+  }
+
+  .hover-ink:hover {
+    color: var(--ink-primary);
+  }
+}
+
+/* Reduced motion override */
+@media (prefers-reduced-motion: reduce) {
+  .press-btn,
+  .pill-thumb {
+    transition-property: background-color, border-color, color, opacity;
+    transition-duration: 120ms;
+  }
+
+  .press-btn:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* Optional editorial frame for /proof visual plate */
+.editorial-plate {
+  outline: 1px solid var(--img-outline);
+  outline-offset: -1px;
+  border-radius: 12px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-start: -100px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  inset-block-start: 12px;
+}
+
+/* Subtle loading skeleton pulse */
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-pulse {
+    animation: skeleton-opacity 1.6s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-opacity {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
