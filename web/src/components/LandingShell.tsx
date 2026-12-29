@@ -26,7 +26,7 @@ export function LandingShell() {
             <p className="max-w-xl text-[0.9375rem] leading-relaxed text-ink-secondary sm:text-base">
               Companies borrow funds without revealing their target amount or
               maximum interest rate. Lenders submit private offers that stay
-              hidden from competitors and are matched automatically on-chain.
+              hidden from competitors, matched on-chain with Zama FHE.
             </p>
           </div>
 
@@ -95,7 +95,8 @@ export function LandingShell() {
               </h2>
               <p className="max-w-lg text-[0.9375rem] leading-relaxed text-ink-secondary">
                 Check the live BNB Chain contract, confirm loan amounts stay
-                private, and verify a completed repayment in one click.
+                private with Zama FHE, and verify a completed repayment via the
+                Zama Relayer in one click.
               </p>
             </div>
 
@@ -185,10 +186,10 @@ export function LandingShell() {
 
       <footer className="border-t border-border-subtle bg-bg-surface">
         <div className="mx-auto flex w-full max-w-page flex-wrap items-center justify-between gap-4 px-5 py-5 text-xs font-medium text-ink-muted sm:px-8 lg:px-10">
-          <span>Live on BSC Testnet</span>
-          <span>Verified contract source</span>
-          <span>Private on-chain matching</span>
-          <span>Open source MIT</span>
+          <span>Live on BNB Chain (BSC Testnet)</span>
+          <span>Powered by Zama FHE &amp; ERC-7984</span>
+          <span>Sourcify Exact Match Verified</span>
+          <span>Open Source MIT</span>
         </div>
       </footer>
     </div>

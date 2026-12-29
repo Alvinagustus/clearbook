@@ -238,8 +238,8 @@ export function ProofShell() {
                 What is public vs. private
               </h2>
               <p className="mt-1 text-sm text-ink-secondary">
-                Compare what outsiders see on the blockchain against what you or
-                an authorized auditor see.
+                Compare what outsiders see on BNB Chain against what you or an
+                authorized auditor see with Zama FHE.
               </p>
             </div>
 
@@ -340,7 +340,8 @@ export function ProofShell() {
               </h2>
               <p className="mt-1 text-sm text-ink-secondary">
                 Every step from funding to repayment is recorded on BNB Chain
-                while keeping dollar amounts private.
+                and verified via the Zama Relayer while keeping dollar amounts
+                private.
               </p>
             </div>
 

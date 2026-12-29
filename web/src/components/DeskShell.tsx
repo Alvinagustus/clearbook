@@ -206,8 +206,9 @@ export function DeskShell() {
             Lending Desk
           </h1>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
-            Choose an open corporate loan, pick an interest rate, and submit a
-            private offer. Dollar amounts stay hidden from other lenders.
+            Choose an open corporate loan on BNB Chain, pick an interest rate,
+            and submit a private offer powered by Zama FHE. Dollar amounts stay
+            hidden from other lenders.
           </p>
         </section>
 

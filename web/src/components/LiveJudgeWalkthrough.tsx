@@ -26,37 +26,37 @@ interface VerificationCheck {
 const INITIAL_CHECKS: readonly VerificationCheck[] = [
   {
     id: "contract",
-    title: "Smart contract & test token",
+    title: "BNB Chain contract & ERC-7984 token",
     status: "idle",
     statusText: "Not checked",
   },
   {
     id: "handles",
-    title: "Private loan data on-chain",
+    title: "Private loan data on-chain (Zama FHE)",
     status: "idle",
     statusText: "Not checked",
   },
   {
     id: "wasm",
-    title: "Browser privacy engine",
+    title: "Browser Zama FHE encryption",
     status: "idle",
     statusText: "Not checked",
   },
   {
     id: "relayer",
-    title: "Live repayment proof",
+    title: "Live Zama Relayer repayment proof",
     status: "idle",
     statusText: "Not checked",
   },
   {
     id: "receipts",
-    title: "Completed loan history",
+    title: "Completed BNB Chain loan history",
     status: "idle",
     statusText: "Not checked",
   },
   {
     id: "sourcify",
-    title: "Verified source code",
+    title: "Sourcify verified source code",
     status: "idle",
     statusText: "Not checked",
   },
@@ -288,9 +288,8 @@ export function LiveJudgeWalkthrough({
             60-Second Live Verification
           </h1>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
-            Check the live BNB Chain contract, confirm loan amounts stay
-            private, and verify a completed repayment without connecting a
-            wallet.
+            Check the live BNB Chain contract, Zama FHE encryption, and Zama
+            Relayer repayment proof without connecting a wallet.
           </p>
         </div>
 
