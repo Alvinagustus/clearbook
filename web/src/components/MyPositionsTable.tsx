@@ -1,14 +1,13 @@
 "use client";
 
-import { Eye, KeyRound, Lock, Unlock } from "lucide-react";
+import { useState } from "react";
 import { FacilityStateBadge } from "@/components/StatusBadge";
 import {
   DisconnectedNotice,
   EmptyState,
   ErrorNotice,
-  LoadingSkeleton,
 } from "@/components/StateViews";
-import { cn, formatTrancheLabel, formatUsd } from "@/lib/utils";
+import { formatTrancheLabel, formatUsd } from "@/lib/utils";
 import type { LenderPosition, UiState } from "@/types/clearbook";
 
 interface MyPositionsTableProps {
@@ -31,7 +30,7 @@ interface MyPositionsTableProps {
   onRetry?: () => void;
 }
 
-const MASKED_CELL = "•••••••• (FHE)";
+const INITIAL_ROWS = 5;
 
 export function MyPositionsTable({
   positions,
@@ -48,193 +47,183 @@ export function MyPositionsTable({
   onOpenAuditorModal,
   onRetry,
 }: MyPositionsTableProps) {
+  const [showAll, setShowAll] = useState(false);
+
+  const visiblePositions = showAll
+    ? positions
+    : positions.slice(0, INITIAL_ROWS);
+  const hiddenCount = positions.length - visiblePositions.length;
+
   return (
     <section
-      id="positions"
-      aria-labelledby="positions-heading"
-      className="min-w-0 border-t border-border-strong pt-8"
+      id="my-offers"
+      aria-labelledby="my-offers-heading"
+      className="border-t border-border-subtle pt-10"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
         <h2
-          id="positions-heading"
-          className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+          id="my-offers-heading"
+          className="font-serif text-[1.5rem] font-semibold text-ink-primary"
         >
-          My tickets &amp; allocations
+          My offers
         </h2>
 
-        <button
-          type="button"
-          disabled={!connected || positions.length === 0 || decrypting}
-          onClick={onToggleDecrypt}
-          className={cn(
-            "press-btn inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border px-4 text-[0.8125rem] font-semibold disabled:cursor-not-allowed disabled:opacity-50",
-            decrypted
-              ? "border-brass bg-brass-soft text-ink-primary"
-              : "border-border-control bg-bg-surface text-ink-primary hover-surface"
-          )}
-        >
-          {decrypted ? (
-            <Unlock
-              className="h-3.5 w-3.5 shrink-0"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          ) : (
-            <KeyRound
-              className="h-3.5 w-3.5 shrink-0"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          )}
-          <span>
+        {connected && positions.length > 0 ? (
+          <button
+            type="button"
+            disabled={decrypting}
+            onClick={onToggleDecrypt}
+            className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
+          >
             {decrypting
-              ? "Decrypting..."
+              ? "Revealing..."
               : decrypted
-                ? "Mask allocations"
-                : "Decrypt allocations (EIP-712)"}
-          </span>
-        </button>
+                ? "Hide my numbers"
+                : "Reveal my numbers"}
+          </button>
+        ) : null}
       </div>
 
-      <div>
-        {!connected ? (
-          <DisconnectedNotice
-            description="Connect your wallet to inspect sealed commitments, decrypt private fills with EIP-712, or grant compliance audit access."
-            onConnect={onConnectWallet}
-          />
-        ) : uiState === "loading" ? (
-          <LoadingSkeleton rows={3} label="Loading lender positions" />
-        ) : uiState === "error" ? (
-          <ErrorNotice
-            title="Could not load positions"
-            message={
-              errorMessage ||
-              "Failed to fetch ticket handles from the contract. Retry when ready."
-            }
-            actionLabel="Retry"
-            onAction={onRetry}
-          />
-        ) : uiState === "empty" || positions.length === 0 ? (
-          <EmptyState
-            title="No tickets submitted"
-            description="Select an open facility above to encrypt and submit a sealed commitment."
-          />
-        ) : (
+      {!connected ? (
+        <DisconnectedNotice
+          description="Connect your wallet to see your submitted offers, reveal your private numbers, or claim payouts."
+          onConnect={onConnectWallet}
+        />
+      ) : uiState === "error" ? (
+        <ErrorNotice
+          title="Could not load your offers"
+          message={
+            errorMessage ||
+            "Unable to load your offers right now. Try again in a moment."
+          }
+          actionLabel="Try again"
+          onAction={onRetry}
+        />
+      ) : positions.length === 0 ? (
+        <EmptyState
+          title="No offers yet"
+          description="Select an open loan above to submit your first private offer."
+        />
+      ) : (
+        <>
           <div
             tabIndex={0}
             role="region"
-            aria-label="My tickets and allocations"
-            className="overflow-x-auto border-y border-border-subtle bg-bg-surface"
+            aria-label="My offers table"
+            className="overflow-x-auto border-y border-border-subtle"
           >
-            <table className="w-full min-w-[820px] border-collapse text-start text-[0.9375rem]">
-              <thead className="border-b border-border-strong bg-bg-inset/70 text-[0.8125rem] font-semibold text-ink-secondary">
+            <table className="w-full min-w-[720px] border-collapse text-start text-sm">
+              <thead className="border-b border-border-subtle text-xs font-medium text-ink-muted">
                 <tr>
-                  <th className="px-5 py-3.5 text-start">Facility</th>
-                  <th className="px-4 py-3.5 text-start">Tranche</th>
-                  <th className="px-4 py-3.5 text-end">Committed</th>
-                  <th className="px-4 py-3.5 text-end">Filled</th>
-                  <th className="px-4 py-3.5 text-end">Refund</th>
-                  <th className="px-4 py-3.5 text-end">Accrued coupon</th>
-                  <th className="px-5 py-3.5 text-end">Actions</th>
+                  <th scope="col" className="py-3 pe-4 text-start">
+                    Loan
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-start">
+                    Rate
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-end">
+                    Offered
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-end">
+                    Accepted
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-end">
+                    Refund
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-end">
+                    Interest
+                  </th>
+                  <th scope="col" className="py-3 ps-4 text-end">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {positions.map((pos) => {
+                {visiblePositions.map((pos) => {
                   const canClaimRefund =
+                    !pos.refundClaimed &&
                     (pos.facilityState === "CLEARED" ||
                       pos.facilityState === "DRAWN" ||
                       pos.facilityState === "REPAID" ||
-                      pos.facilityState === "CANCELLED") &&
-                    !pos.refundClaimed;
-                  const canClaimRepayment =
-                    pos.facilityState === "REPAID" && !pos.repaymentClaimed;
+                      pos.facilityState === "CANCELLED");
+                  const canClaimPayout =
+                    !pos.repaymentClaimed && pos.facilityState === "REPAID";
 
                   return (
                     <tr key={pos.id} className="hover-surface">
-                      <td className="px-5 py-4 align-middle">
-                        <div className="flex flex-col gap-1.5">
+                      <td className="py-4 pe-4">
+                        <div className="flex items-center gap-2">
                           <span className="font-semibold text-ink-primary">
                             {pos.facilityName}
                           </span>
-                          <div>
-                            <FacilityStateBadge state={pos.facilityState} />
-                          </div>
+                          <FacilityStateBadge state={pos.facilityState} />
                         </div>
                       </td>
-
-                      <td className="px-4 py-4 align-middle font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
+                      <td className="px-4 py-4 font-mono text-xs text-ink-primary num-tabular">
                         {formatTrancheLabel(pos.trancheBps)}
                       </td>
-
-                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
-                        {decrypted && pos.decryptedCommitmentUsd !== undefined ? (
-                          <span className="text-ink-primary">
-                            {formatUsd(pos.decryptedCommitmentUsd)}
-                          </span>
+                      <td className="px-4 py-4 text-end font-mono text-xs text-ink-primary num-tabular">
+                        {decrypted &&
+                        pos.decryptedCommitmentUsd !== undefined ? (
+                          formatUsd(pos.decryptedCommitmentUsd)
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-ink-muted">
-                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                            {MASKED_CELL}
-                          </span>
+                          <span className="text-ink-muted">Private</span>
                         )}
                       </td>
-
-                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
+                      <td className="px-4 py-4 text-end font-mono text-xs text-ink-primary num-tabular">
                         {decrypted && pos.decryptedFilledUsd !== undefined ? (
-                          <span className="text-ink-primary">
-                            {formatUsd(pos.decryptedFilledUsd)}
-                          </span>
+                          formatUsd(pos.decryptedFilledUsd)
                         ) : (
-                          <span className="text-ink-muted">{MASKED_CELL}</span>
+                          <span className="text-ink-muted">Private</span>
                         )}
                       </td>
-
-                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
+                      <td className="px-4 py-4 text-end font-mono text-xs text-ink-primary num-tabular">
                         {decrypted && pos.decryptedRefundUsd !== undefined ? (
-                          <span className="text-ink-primary">
-                            {formatUsd(pos.decryptedRefundUsd)}
-                          </span>
+                          formatUsd(pos.decryptedRefundUsd)
                         ) : (
-                          <span className="text-ink-muted">{MASKED_CELL}</span>
+                          <span className="text-ink-muted">Private</span>
                         )}
                       </td>
-
-                      <td className="px-4 py-4 text-end align-middle font-mono text-[0.875rem] num-tabular">
+                      <td className="px-4 py-4 text-end font-mono text-xs num-tabular">
                         {decrypted && pos.decryptedCouponUsd !== undefined ? (
                           <span className="text-solvency-repaid font-medium">
                             {formatUsd(pos.decryptedCouponUsd, 2)}
                           </span>
                         ) : (
-                          <span className="text-ink-muted">{MASKED_CELL}</span>
+                          <span className="text-ink-muted">Private</span>
                         )}
                       </td>
+                      <td className="py-4 ps-4 text-end">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {canClaimRefund ? (
+                            <button
+                              type="button"
+                              disabled={txPending}
+                              onClick={() => onClaimRefund?.(pos.id)}
+                              className="press-btn hover-surface inline-flex h-8 items-center rounded-md border border-border-strong bg-bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:opacity-50"
+                            >
+                              Claim refund
+                            </button>
+                          ) : null}
 
-                      <td className="px-5 py-4 text-end align-middle">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {canClaimPayout ? (
+                            <button
+                              type="button"
+                              disabled={txPending}
+                              onClick={() => onClaimRepayment?.(pos.id)}
+                              className="press-btn hover-surface inline-flex h-8 items-center rounded-md border border-border-strong bg-bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:opacity-50"
+                            >
+                              Claim payout
+                            </button>
+                          ) : pos.repaymentClaimed ? (
+                            <span className="text-xs font-medium text-solvency-repaid">
+                              Paid
+                            </span>
+                          ) : null}
+
                           <button
                             type="button"
-                            disabled={!canClaimRefund || txPending}
-                            onClick={() => onClaimRefund?.(pos.id)}
-                            className="press-btn hover-surface inline-flex h-8 items-center rounded-[3px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
-                          >
-                            {pos.refundClaimed
-                              ? "Refunded"
-                              : "Claim refund"}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={!canClaimRepayment || txPending}
-                            onClick={() => onClaimRepayment?.(pos.id)}
-                            className="press-btn hover-surface inline-flex h-8 items-center rounded-[3px] border border-border-control bg-bg-surface px-3 text-[0.8125rem] font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
-                          >
-                            {pos.repaymentClaimed
-                              ? "Repaid"
-                              : "Claim repayment"}
-                          </button>
-
-                          <button
-                            type="button"
+                            disabled={txPending}
                             onClick={() =>
                               onOpenAuditorModal(
                                 pos.facilityId,
@@ -242,15 +231,9 @@ export function MyPositionsTable({
                                 pos.ticketId
                               )
                             }
-                            className="press-btn hover-surface inline-flex h-8 items-center gap-1 rounded-[3px] border border-border-subtle bg-bg-inset px-3 text-[0.8125rem] font-medium text-ink-secondary hover-ink whitespace-nowrap"
-                            title="Grant read-only FHE decryption access to a compliance auditor"
+                            className="press-btn text-xs font-medium text-ink-secondary hover-ink underline underline-offset-4 disabled:opacity-50"
                           >
-                            <Eye
-                              className="h-3.5 w-3.5 shrink-0"
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                            <span>Audit</span>
+                            Share with auditor
                           </button>
                         </div>
                       </td>
@@ -260,8 +243,18 @@ export function MyPositionsTable({
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+
+          {hiddenCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="press-btn hover-surface mt-3 w-full rounded-md py-2.5 text-center text-xs font-semibold text-accent"
+            >
+              Show more ({hiddenCount})
+            </button>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

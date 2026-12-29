@@ -1,45 +1,80 @@
-import { AlertCircle, Inbox, Wallet } from "lucide-react";
+"use client";
+
 import { cn } from "@/lib/utils";
 
-interface LoadingSkeletonProps {
-  rows?: number;
-  className?: string;
-  label?: string;
-}
-
-export function LoadingSkeleton({
-  rows = 4,
-  className,
-  label = "Loading data",
-}: LoadingSkeletonProps) {
+/**
+ * Single matching-layout skeleton for the Loans + Offer Desk view.
+ * Never chains multiple skeletons or flashes an empty state while loading.
+ */
+export function DeskLayoutSkeleton() {
   return (
     <div
-      className={cn("space-y-3", className)}
-      aria-busy="true"
-      aria-label={label}
+      role="status"
+      aria-label="Loading loans"
+      className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start"
     >
-      {Array.from({ length: rows }).map((_, index) => (
-        <div
-          key={index}
-          className="skeleton-pulse rounded-[4px] border border-border-subtle bg-bg-inset p-4"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <div className="h-4 w-2/5 rounded bg-bg-elevated" />
-            <div className="h-5 w-16 rounded bg-bg-elevated" />
-          </div>
-          <div className="mt-3 h-3 w-3/5 rounded bg-bg-elevated" />
+      <div className="lg:col-span-4 flex flex-col gap-3">
+        <div className="skeleton-pulse h-6 w-28 rounded bg-bg-inset" />
+        <div className="border-t border-border-subtle divide-y divide-border-subtle">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="py-4 px-3 space-y-2">
+              <div className="skeleton-pulse h-4 w-48 rounded bg-bg-inset" />
+              <div className="skeleton-pulse h-3.5 w-28 rounded bg-bg-elevated" />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+
+      <div className="lg:col-span-8 surface-card p-6 sm:p-8 flex flex-col gap-7">
+        <div className="space-y-4 border-b border-border-subtle pb-6">
+          <div className="skeleton-pulse h-7 w-64 rounded bg-bg-inset" />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="space-y-1.5">
+                <div className="skeleton-pulse h-3 w-16 rounded bg-bg-elevated" />
+                <div className="skeleton-pulse h-4 w-24 rounded bg-bg-inset" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="skeleton-pulse h-12 rounded-md bg-bg-elevated" />
+          <div className="skeleton-pulse h-12 rounded-md bg-bg-elevated" />
+        </div>
+        <div className="space-y-3">
+          <div className="skeleton-pulse h-4 w-36 rounded bg-bg-elevated" />
+          <div className="grid grid-cols-5 gap-2">
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <div key={idx} className="skeleton-pulse h-12 rounded-md bg-bg-elevated" />
+            ))}
+          </div>
+        </div>
+        <div className="skeleton-pulse h-14 w-full rounded-md bg-bg-elevated" />
+        <div className="skeleton-pulse h-12 w-full rounded-md bg-bg-inset" />
+      </div>
     </div>
   );
 }
 
-interface EmptyStateProps {
-  title: string;
-  description: string;
-  actionLabel?: string;
-  onAction?: () => void;
+export function LoadingSkeleton({
+  rows = 3,
+  label = "Loading",
+  className,
+}: {
+  rows?: number;
+  label?: string;
   className?: string;
+}) {
+  return (
+    <div role="status" aria-label={label} className={cn("space-y-3", className)}>
+      {Array.from({ length: rows }).map((_, index) => (
+        <div
+          key={index}
+          className="skeleton-pulse h-12 rounded-md bg-bg-elevated"
+        />
+      ))}
+    </div>
+  );
 }
 
 export function EmptyState({
@@ -47,43 +82,29 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
-  className,
-}: EmptyStateProps) {
+}: {
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-start gap-2 rounded-[4px] border border-dashed border-border-strong bg-bg-inset/60 p-6",
-        className
-      )}
-    >
-      <div className="flex items-center gap-2 text-ink-primary">
-        <Inbox
-          className="h-4 w-4 shrink-0 text-ink-muted"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <p className="text-sm font-semibold">{title}</p>
-      </div>
-      <p className="max-w-[52ch] text-sm text-ink-secondary">{description}</p>
+    <div className="py-8 text-center">
+      <p className="text-sm font-semibold text-ink-primary">{title}</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+        {description}
+      </p>
       {actionLabel && onAction ? (
         <button
           type="button"
           onClick={onAction}
-          className="press-btn hover-surface mt-2 inline-flex min-h-[38px] items-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-sm font-medium text-ink-primary"
+          className="press-btn hover-surface mt-4 inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary"
         >
           {actionLabel}
         </button>
       ) : null}
     </div>
   );
-}
-
-interface ErrorNoticeProps {
-  title: string;
-  message: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  className?: string;
 }
 
 export function ErrorNotice({
@@ -91,26 +112,24 @@ export function ErrorNotice({
   message,
   actionLabel,
   onAction,
-  className,
-}: ErrorNoticeProps) {
+}: {
+  title: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   return (
     <div
       role="alert"
-      className={cn(
-        "flex flex-col items-start gap-2 rounded-[4px] border border-status-danger/30 bg-status-danger-soft p-4",
-        className
-      )}
+      className="rounded-md bg-status-danger-soft px-4 py-3.5 text-sm text-status-danger"
     >
-      <div className="flex items-center gap-2 text-status-danger">
-        <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-        <p className="text-sm font-semibold">{title}</p>
-      </div>
-      <p className="text-sm text-ink-primary">{message}</p>
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1">{message}</p>
       {actionLabel && onAction ? (
         <button
           type="button"
           onClick={onAction}
-          className="press-btn mt-1 inline-flex min-h-[38px] items-center rounded-[4px] border border-status-danger bg-bg-surface px-4 text-sm font-medium text-status-danger"
+          className="press-btn mt-3 inline-flex h-8 items-center rounded-md border border-status-danger bg-bg-surface px-3 text-xs font-semibold text-status-danger"
         >
           {actionLabel}
         </button>
@@ -119,41 +138,20 @@ export function ErrorNotice({
   );
 }
 
-interface DisconnectedNoticeProps {
-  description: string;
-  onConnect: () => void;
-  className?: string;
-}
-
 export function DisconnectedNotice({
   description,
   onConnect,
-  className,
-}: DisconnectedNoticeProps) {
+}: {
+  description: string;
+  onConnect: () => void;
+}) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-start justify-between gap-4 border-l-2 border-brass bg-bg-inset px-5 py-4 sm:flex-row sm:items-center",
-        className
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <Wallet
-          className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <div>
-          <p className="text-sm font-semibold text-ink-primary">
-            Wallet not connected
-          </p>
-          <p className="mt-0.5 text-sm text-ink-secondary">{description}</p>
-        </div>
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-4 py-6">
+      <p className="max-w-xl text-sm text-ink-secondary">{description}</p>
       <button
         type="button"
         onClick={onConnect}
-        className="press-btn hover-accent inline-flex min-h-[40px] shrink-0 items-center rounded-[4px] bg-accent px-5 text-sm font-semibold text-accent-ink"
+        className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary"
       >
         Connect wallet
       </button>

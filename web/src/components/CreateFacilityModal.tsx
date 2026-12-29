@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Lock, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { CreateFacilityInput } from "@/hooks/useClearBookActions";
 
 interface CreateFacilityModalProps {
@@ -20,7 +20,7 @@ export function CreateFacilityModal({
   onCreate,
 }: CreateFacilityModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState("Meridian 90D Working Capital Note");
+  const [name, setName] = useState("Meridian 90-Day Working Capital Loan");
   const [targetUsd, setTargetUsd] = useState("100000");
   const [maxAprPercent, setMaxAprPercent] = useState("9.0");
   const [tenorDays, setTenorDays] = useState("90");
@@ -53,19 +53,19 @@ export function CreateFacilityModal({
       .map((s) => Math.round(Number(s.trim()) * 100));
 
     if (!name.trim()) {
-      setError("Enter a facility name.");
+      setError("Enter a loan name.");
       return;
     }
     if (!Number.isFinite(target) || target <= 0 || target > 25_000_000) {
-      setError("Target principal must be between $1 and $25,000,000.");
+      setError("Target loan size must be between $1 and $25,000,000.");
       return;
     }
     if (!Number.isFinite(maxRateBps) || maxRateBps <= 0 || maxRateBps > 2000) {
-      setError("Max APR ceiling must be between 0.01% and 20.00%.");
+      setError("Maximum interest rate must be between 0.01% and 20.00%.");
       return;
     }
     if (!Number.isInteger(tenor) || tenor < 1 || tenor > 365) {
-      setError("Tenor must be between 1 and 365 days.");
+      setError("Duration must be between 1 and 365 days.");
       return;
     }
     if (
@@ -75,7 +75,7 @@ export function CreateFacilityModal({
       closeH < 1 ||
       closeH > 720
     ) {
-      setError("Close window must be a whole number between 1 and 720 hours.");
+      setError("Offer window must be a whole number between 1 and 720 hours.");
       return;
     }
     if (
@@ -90,9 +90,12 @@ export function CreateFacilityModal({
     }
     if (
       parsedRates.length !== 5 ||
-      parsedRates.some((r, i) => !Number.isFinite(r) || r <= 0 || r > 2000 || (i > 0 && r <= parsedRates[i - 1]))
+      parsedRates.some(
+        (r, i) =>
+          !Number.isFinite(r) || r <= 0 || r > 2000 || (i > 0 && r <= parsedRates[i - 1])
+      )
     ) {
-      setError("Provide 5 strictly ascending APR tiers (max 20.00%).");
+      setError("Provide 5 ascending interest rates up to 20.0%.");
       return;
     }
 
@@ -120,26 +123,21 @@ export function CreateFacilityModal({
       onClose={handleClose}
       onCancel={handleClose}
       className="clearbook-dialog"
-      aria-labelledby="create-facility-title"
+      aria-labelledby="create-loan-title"
     >
       <div className="surface-popover p-6 text-ink-primary">
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-              Issuer origination
-            </p>
-            <h2
-              id="create-facility-title"
-              className="mt-1 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-            >
-              Create confidential facility
-            </h2>
-          </div>
+          <h2
+            id="create-loan-title"
+            className="font-serif text-2xl font-semibold leading-tight"
+          >
+            Create new loan
+          </h2>
           <button
             type="button"
             onClick={handleClose}
-            className="press-btn hover-surface inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover-ink"
-            aria-label="Close modal"
+            className="press-btn hover-surface inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted hover-ink"
+            aria-label="Close dialog"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -149,16 +147,16 @@ export function CreateFacilityModal({
           <div>
             <label
               htmlFor="cf-name"
-              className="block text-sm font-medium text-ink-primary"
+              className="block text-xs font-medium text-ink-secondary"
             >
-              Facility name (public)
+              Loan name
             </label>
             <input
               id="cf-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-border-control bg-bg-surface px-3.5 py-2 text-sm text-ink-primary"
+              className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 text-sm text-ink-primary outline-none focus:border-accent"
             />
           </div>
 
@@ -166,9 +164,9 @@ export function CreateFacilityModal({
             <div>
               <label
                 htmlFor="cf-target"
-                className="block text-sm font-medium text-ink-primary"
+                className="block text-xs font-medium text-ink-secondary"
               >
-                Target principal USD (encrypted)
+                Target loan size (Private USD)
               </label>
               <input
                 id="cf-target"
@@ -176,15 +174,15 @@ export function CreateFacilityModal({
                 inputMode="decimal"
                 value={targetUsd}
                 onChange={(e) => setTargetUsd(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-border-control bg-bg-surface px-3.5 py-2 font-mono text-sm num-tabular text-ink-primary"
+                className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
               />
             </div>
             <div>
               <label
                 htmlFor="cf-max-apr"
-                className="block text-sm font-medium text-ink-primary"
+                className="block text-xs font-medium text-ink-secondary"
               >
-                Max APR ceiling % (encrypted)
+                Max interest rate (Private %)
               </label>
               <input
                 id="cf-max-apr"
@@ -192,7 +190,7 @@ export function CreateFacilityModal({
                 inputMode="decimal"
                 value={maxAprPercent}
                 onChange={(e) => setMaxAprPercent(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-border-control bg-bg-surface px-3.5 py-2 font-mono text-sm num-tabular text-ink-primary"
+                className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -200,16 +198,16 @@ export function CreateFacilityModal({
           <div>
             <label
               htmlFor="cf-tiers"
-              className="block text-sm font-medium text-ink-primary"
+              className="block text-xs font-medium text-ink-secondary"
             >
-              5 public yield tranches (%, comma-separated)
+              5 interest rate options (%)
             </label>
             <input
               id="cf-tiers"
               type="text"
               value={ratesText}
               onChange={(e) => setRatesText(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-border-control bg-bg-surface px-3.5 py-2 font-mono text-sm num-tabular text-ink-primary"
+              className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
             />
           </div>
 
@@ -217,9 +215,9 @@ export function CreateFacilityModal({
             <div>
               <label
                 htmlFor="cf-tenor"
-                className="block text-xs font-medium text-ink-primary"
+                className="block text-xs font-medium text-ink-secondary"
               >
-                Tenor (days)
+                Duration (days)
               </label>
               <input
                 id="cf-tenor"
@@ -228,15 +226,15 @@ export function CreateFacilityModal({
                 max={365}
                 value={tenorDays}
                 onChange={(e) => setTenorDays(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border-control bg-bg-surface px-3 py-2 font-mono text-sm num-tabular text-ink-primary"
+                className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
               />
             </div>
             <div>
               <label
                 htmlFor="cf-close"
-                className="block text-xs font-medium text-ink-primary"
+                className="block text-xs font-medium text-ink-secondary"
               >
-                Close (hours)
+                Open (hours)
               </label>
               <input
                 id="cf-close"
@@ -245,13 +243,13 @@ export function CreateFacilityModal({
                 max={720}
                 value={closeHours}
                 onChange={(e) => setCloseHours(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border-control bg-bg-surface px-3 py-2 font-mono text-sm num-tabular text-ink-primary"
+                className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
               />
             </div>
             <div>
               <label
                 htmlFor="cf-grace"
-                className="block text-xs font-medium text-ink-primary"
+                className="block text-xs font-medium text-ink-secondary"
               >
                 Grace (hours)
               </label>
@@ -262,7 +260,7 @@ export function CreateFacilityModal({
                 max={720}
                 value={graceHours}
                 onChange={(e) => setGraceHours(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border-control bg-bg-surface px-3 py-2 font-mono text-sm num-tabular text-ink-primary"
+                className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm num-tabular text-ink-primary outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -280,17 +278,16 @@ export function CreateFacilityModal({
             <button
               type="button"
               onClick={handleClose}
-              className="press-btn hover-surface inline-flex min-h-[40px] items-center rounded-lg border border-border-control bg-bg-surface px-4 text-sm font-medium text-ink-primary"
+              className="press-btn hover-surface inline-flex h-10 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={txPending}
-              className="press-btn hover-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="press-btn hover-accent inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Lock className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span>{txPending ? "Encrypting..." : "Create facility"}</span>
+              {txPending ? "Creating..." : "Create loan"}
             </button>
           </div>
         </form>

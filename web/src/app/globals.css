@@ -4,140 +4,104 @@
 
 :root,
 [data-theme="light"] {
-  /* Surfaces (60 / 30 / 10 warm alabaster hierarchy) */
-  --bg-primary: #f5f2eb;
-  --bg-surface: #fcfbf8;
-  --bg-elevated: #eae5d9;
-  --bg-inset: #efebe1;
-  --header-scrolled: rgba(245, 242, 235, 0.92);
+  /* ClearBook Light (Stitch Direction A) */
+  --bg-primary: #f9f9fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f3f4f5;
+  --bg-inset: #edeeef;
+  --header-scrolled: rgba(255, 255, 255, 0.94);
 
   /* Typography */
-  --ink-primary: #14221d;
-  --ink-secondary: #405049;
-  --ink-muted: #596962;
+  --ink-primary: #191c1d;
+  --ink-secondary: #40484b;
+  --ink-muted: #5a6468;
 
-  /* Borders: decorative hairlines vs >= 3:1 interactive boundaries */
-  --border-subtle: #dcd6c8;
-  --border-strong: #c2ba9f;
-  --border-control: #7e7768;
+  /* Hairline Borders */
+  --border-subtle: #d6dce0;
+  --border-strong: #c0c8cb;
+  --border-control: #9ea8ad;
 
-  /* Brand Accent (single primary CTA per view) */
-  --accent: #134e3e;
-  --accent-hover: #0d3c2f;
-  --accent-ink: #f8f6f0;
-  --accent-soft: rgba(19, 78, 62, 0.08);
+  /* Primary Action (Deep Institutional Teal, single filled button per view) */
+  --accent: #003441;
+  --accent-hover: #0f4c5c;
+  --accent-ink: #ffffff;
+  --accent-soft: #eef4f6;
 
-  /* Burnished brass hairline accent */
-  --brass: #8a6320;
-  --brass-soft: rgba(138, 99, 32, 0.1);
+  /* Semantic Status (color used strictly for meaning) */
+  --solvency-repaid: #0d7a5f;
+  --solvency-repaid-soft: #e3f5ef;
+  --solvency-default: #ba1a1a;
+  --solvency-default-soft: #ffdad6;
+  --status-ok: #0d7a5f;
+  --status-ok-soft: #e3f5ef;
+  --status-warning: #8a5300;
+  --status-warning-soft: #fef3c7;
+  --status-danger: #ba1a1a;
+  --status-danger-soft: #ffdad6;
+  --status-info: #003441;
+  --status-info-soft: #eef4f6;
 
-  /* Atmospheric masthead texture (warm bond paper ledger) */
-  --masthead-bg: linear-gradient(
-    180deg,
-    rgba(234, 229, 217, 0.65) 0%,
-    rgba(245, 242, 235, 0) 100%
-  );
-  --ledger-line: rgba(20, 34, 29, 0.045);
-  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-
-  /* Semantic Roles */
-  --solvency-repaid: #136b4b;
-  --solvency-repaid-soft: rgba(19, 107, 75, 0.1);
-  --solvency-default: #9e3228;
-  --solvency-default-soft: rgba(158, 50, 40, 0.1);
-  --status-ok: #136b4b;
-  --status-ok-soft: rgba(19, 107, 75, 0.1);
-  --status-warning: #7d5817;
-  --status-warning-soft: rgba(125, 88, 23, 0.11);
-  --status-danger: #a12626;
-  --status-danger-soft: rgba(161, 38, 38, 0.1);
-  --status-info: #1e4e6e;
-  --status-info-soft: rgba(30, 78, 110, 0.1);
-
-  /* Focus & Media */
-  --focus-ring: #0f5c48;
-  --img-outline: oklch(0 0 0 / 0.1);
-
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgba(20, 34, 29, 0.05),
-    0 8px 24px rgba(20, 34, 29, 0.06);
-  --shadow-popover: 0 2px 6px rgba(20, 34, 29, 0.08),
-    0 16px 36px rgba(20, 34, 29, 0.12);
-
-  /* Motion tokens (zero bounce) */
+  /* Focus & Motion */
+  --focus-ring: #003441;
+  --shadow-card: none;
+  --shadow-popover: 0 8px 28px rgba(25, 28, 29, 0.12);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --dur-fast: 150ms;
-  --dur-base: 250ms;
-  --dur-panel: 350ms;
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
 
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  /* Surfaces (nocturnal forest-obsidian) */
-  --bg-primary: #0b1210;
-  --bg-surface: #121d1a;
-  --bg-elevated: #192824;
-  --bg-inset: #0e1714;
-  --header-scrolled: rgba(11, 18, 16, 0.92);
+  /* ClearBook Dark Slate (Stitch Direction B) */
+  --bg-primary: #111317;
+  --bg-surface: #1a1c1f;
+  --bg-elevated: #1e2023;
+  --bg-inset: #25282c;
+  --header-scrolled: rgba(17, 19, 23, 0.94);
 
   /* Typography */
-  --ink-primary: #f2efe9;
-  --ink-secondary: #98aba4;
-  --ink-muted: #82968f;
+  --ink-primary: #e2e2e6;
+  --ink-secondary: #a7abb4;
+  --ink-muted: #848994;
 
-  /* Borders */
-  --border-subtle: #20332d;
-  --border-strong: #324d45;
-  --border-control: #5b786f;
+  /* Hairline Borders */
+  --border-subtle: #272b32;
+  --border-strong: #2e333b;
+  --border-control: #434954;
 
-  /* Brand Accent */
-  --accent: #d4af6a;
-  --accent-hover: #e3c27f;
-  --accent-ink: #0b1210;
-  --accent-soft: rgba(212, 175, 106, 0.14);
+  /* Primary Action (Crisp Ice-Blue, single filled button per view) */
+  --accent: #9ecafe;
+  --accent-hover: #b8d8ff;
+  --accent-ink: #003257;
+  --accent-soft: #1e2938;
 
-  /* Burnished brass hairline accent */
-  --brass: #d4af6a;
-  --brass-soft: rgba(212, 175, 106, 0.14);
+  /* Semantic Status (color used strictly for meaning) */
+  --solvency-repaid: #6ee7b7;
+  --solvency-repaid-soft: #0f2e24;
+  --solvency-default: #ffb4ab;
+  --solvency-default-soft: #5c1414;
+  --status-ok: #6ee7b7;
+  --status-ok-soft: #0f2e24;
+  --status-warning: #f2be6a;
+  --status-warning-soft: #2b2111;
+  --status-danger: #ffb4ab;
+  --status-danger-soft: #5c1414;
+  --status-info: #9ecafe;
+  --status-info-soft: #1e2938;
 
-  /* Atmospheric masthead texture (veridian obsidian vignette) */
-  --masthead-bg: radial-gradient(
-    1100px 380px at 18% 0%,
-    rgba(28, 56, 47, 0.55) 0%,
-    rgba(11, 18, 16, 0) 72%
-  );
-  --ledger-line: rgba(242, 239, 233, 0.038);
-  --surface-specular: inset 0 1px 0 oklch(1 0 0 / 0.06);
-
-  /* Semantic Roles */
-  --solvency-repaid: #4cc396;
-  --solvency-repaid-soft: rgba(76, 195, 150, 0.14);
-  --solvency-default: #f08072;
-  --solvency-default-soft: rgba(240, 128, 114, 0.14);
-  --status-ok: #4cc396;
-  --status-ok-soft: rgba(76, 195, 150, 0.14);
-  --status-warning: #e0b25a;
-  --status-warning-soft: rgba(224, 178, 90, 0.14);
-  --status-danger: #f27970;
-  --status-danger-soft: rgba(242, 121, 112, 0.14);
-  --status-info: #78b4dc;
-  --status-info-soft: rgba(120, 180, 220, 0.14);
-
-  /* Focus & Media */
-  --focus-ring: #e3c27f;
-  --img-outline: oklch(1 0 0 / 0.1);
-
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28),
-    0 10px 28px rgba(0, 0, 0, 0.34);
-  --shadow-popover: 0 4px 10px rgba(0, 0, 0, 0.36),
-    0 18px 42px rgba(0, 0, 0, 0.52);
+  /* Focus & Motion */
+  --focus-ring: #9ecafe;
+  --shadow-card: none;
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 100ms;
+  --dur-base: 180ms;
 
   color-scheme: dark;
 }
 
-/* Theme switch transition suppression so colors snap cleanly without smearing */
+/* Snap theme switch cleanly without color smearing */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
@@ -148,7 +112,7 @@ html.theme-switching *::after {
   html {
     background-color: var(--bg-primary);
     color: var(--ink-primary);
-    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    font-family: var(--font-sans), system-ui, sans-serif;
     scroll-padding-block-start: 72px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -165,9 +129,8 @@ html.theme-switching *::after {
   }
 
   h1,
-  h2,
-  h3 {
-    font-family: var(--font-cormorant), Georgia, serif;
+  h2 {
+    font-family: var(--font-serif), Georgia, serif;
     text-wrap: balance;
   }
 
@@ -188,7 +151,7 @@ html.theme-switching *::after {
     outline-offset: 2px;
   }
 
-  /* iOS zoom floor: every input stays >= 1rem on mobile */
+  /* Prevent iOS zoom on inputs */
   input[type="text"],
   input[type="number"],
   input[type="search"],
@@ -198,56 +161,17 @@ html.theme-switching *::after {
   }
 }
 
-/* Sharp architectural surfaces with subtle specular top edge */
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--surface-specular), var(--shadow-card);
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 .surface-popover {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--surface-specular), var(--shadow-popover);
-  border-radius: 4px;
-}
-
-.ledger-panel {
-  background-color: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  box-shadow: var(--surface-specular);
-}
-
-/* Full-bleed atmospheric masthead with subtle ruled-ledger grid */
-.masthead-band {
-  position: relative;
-  background-image:
-    var(--masthead-bg),
-    linear-gradient(to right, var(--ledger-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ledger-line) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    96px 96px,
-    96px 96px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.masthead-band::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--brass) 0%,
-    transparent 34%,
-    transparent 100%
-  );
-  opacity: 0.55;
-  pointer-events: none;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  border-radius: 10px;
 }
 
 @media (forced-colors: active) {
@@ -257,62 +181,30 @@ html.theme-switching *::after {
   }
 }
 
-/* Tabular numbers utility using standard CSS property */
 .num-tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Primary press feedback (zero bounce, never applied to disabled controls) */
 .press-btn {
-  transition-property: transform, background-color, border-color, color, opacity;
+  transition-property: background-color, border-color, color, opacity;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
 }
 
-.press-btn:not(:disabled):active {
-  transform: scale(0.96);
-}
-
-/* Sliding segmented indicator track (zero bounce) */
-.pill-thumb {
-  transition-property: transform, width, opacity;
-  transition-duration: var(--dur-base);
-  transition-timing-function: var(--ease-out);
-}
-
-/* Native dialog polish & scroll containment */
+/* Native dialog styling */
 dialog.clearbook-dialog {
   padding: 0;
   background-color: transparent;
   border: none;
-  max-width: min(520px, calc(100% - 2rem));
+  max-width: min(480px, calc(100% - 2rem));
   width: 100%;
   overscroll-behavior: contain;
 }
 
 dialog.clearbook-dialog::backdrop {
-  background-color: rgba(11, 18, 16, 0.56);
-  backdrop-filter: blur(2px);
+  background-color: rgba(17, 19, 23, 0.54);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  dialog.clearbook-dialog[open] {
-    animation: dialog-enter var(--dur-panel) var(--ease-out) both;
-  }
-
-  @keyframes dialog-enter {
-    from {
-      opacity: 0;
-      transform: translateY(6px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-}
-
-/* Hover-only interactions gated to true pointer devices */
 @media (hover: hover) {
   .hover-surface:hover {
     background-color: var(--bg-elevated);
@@ -322,43 +214,18 @@ dialog.clearbook-dialog::backdrop {
     background-color: var(--accent-hover);
   }
 
-  .hover-border-strong:hover {
-    border-color: var(--border-strong);
-  }
-
   .hover-ink:hover {
     color: var(--ink-primary);
   }
 }
 
-/* Reduced motion override */
-@media (prefers-reduced-motion: reduce) {
-  .press-btn,
-  .pill-thumb {
-    transition-property: background-color, border-color, color, opacity;
-    transition-duration: 120ms;
-  }
-
-  .press-btn:not(:disabled):active {
-    transform: none;
-  }
-}
-
-/* Optional editorial frame for /proof visual plate */
-.editorial-plate {
-  outline: 1px solid var(--img-outline);
-  outline-offset: -1px;
-  border-radius: 12px;
-}
-
-/* Skip link */
 .skip-link {
   position: absolute;
   inset-inline-start: 16px;
   inset-block-start: -100px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: 6px;
   background-color: var(--accent);
   color: var(--accent-ink);
   font-size: 0.875rem;
@@ -370,10 +237,10 @@ dialog.clearbook-dialog::backdrop {
   inset-block-start: 12px;
 }
 
-/* Subtle loading skeleton pulse */
+/* Matching layout skeleton shimmer (opacity-only, no layout shift) */
 @media (prefers-reduced-motion: no-preference) {
   .skeleton-pulse {
-    animation: skeleton-opacity 1.6s ease-in-out infinite;
+    animation: skeleton-opacity 1.5s ease-in-out infinite;
   }
 
   @keyframes skeleton-opacity {
@@ -382,7 +249,7 @@ dialog.clearbook-dialog::backdrop {
       opacity: 1;
     }
     50% {
-      opacity: 0.55;
+      opacity: 0.5;
     }
   }
 }

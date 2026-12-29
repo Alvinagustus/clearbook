@@ -1,32 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Crimson_Pro, Commissioner, Source_Code_Pro } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const crimsonPro = Crimson_Pro({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-cormorant",
+  weight: ["500", "600"],
+  variable: "--font-serif",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const commissioner = Commissioner({
   subsets: ["latin"],
-  variable: "--font-dm-sans",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const sourceCodePro = Source_Code_Pro({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ClearBook | Confidential Credit Bookbuilding Desk",
+  title: "ClearBook | Private Corporate Lending on BNB Chain",
   description:
-    "Institutional sealed-bid bookbuilding and corporate bond clearinghouse on BNB Chain powered by Zama FHEVM.",
+    "Companies raise fixed-term loans with private targets and rate caps. Lenders submit private offers settled on-chain on BNB Chain.",
 };
 
 export const viewport: Viewport = {
@@ -35,15 +35,14 @@ export const viewport: Viewport = {
 };
 
 /**
- * Sets initial data-theme synchronously before paint to prevent theme flash.
- * Reads localStorage("clearbook-theme") or falls back to prefers-color-scheme.
+ * Restores stored Light/Dark theme synchronously before paint to avoid flash.
+ * Defaults to Crisp Light Institutional unless the user switched to Dark Slate.
  */
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
     var stored = localStorage.getItem("clearbook-theme");
-    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    var theme = stored === "dark" || stored === "light" ? stored : (prefersDark ? "dark" : "light");
+    var theme = stored === "dark" || stored === "light" ? stored : "light";
     document.documentElement.setAttribute("data-theme", theme);
   } catch (e) {
     document.documentElement.setAttribute("data-theme", "light");
@@ -61,7 +60,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${dmSans.variable} ${ibmPlexMono.variable}`}
+      className={`${crimsonPro.variable} ${commissioner.variable} ${sourceCodePro.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

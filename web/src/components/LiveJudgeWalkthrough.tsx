@@ -1,15 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Circle,
-  ExternalLink,
-  Loader2,
-  Play,
-  RotateCcw,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Circle, ExternalLink, Loader2, X } from "lucide-react";
 import { usePublicClient } from "wagmi";
 import { useClearBookFhe } from "@/components/Providers";
 import { CLEARBOOK_ABI } from "@/lib/contracts/ClearBook.abi";
@@ -19,76 +11,61 @@ import {
   CUSDC_ADDRESS,
 } from "@/lib/contracts/addresses";
 import { LIVE_E2E_TX_PROOFS, PROTOCOL_LIMITS } from "@/lib/proofData";
-import { getBscScanUrl, truncateHex } from "@/lib/utils";
+import { cn, getBscScanUrl } from "@/lib/utils";
 
 type CheckStatus = "idle" | "running" | "pass" | "fail";
 
 interface VerificationCheck {
   id: string;
-  step: number;
   title: string;
-  subtitle: string;
   status: CheckStatus;
-  detail: string;
-  durationMs?: number;
+  statusText: string;
   proofUrl?: string;
-  proofLabel?: string;
 }
 
 const INITIAL_CHECKS: readonly VerificationCheck[] = [
   {
     id: "contract",
-    step: 1,
-    title: "BSC Testnet (97) contract & ERC-7984 token rails",
-    subtitle: "Reads live bytecode, settlementToken(), and facilityCount() via RPC",
+    title: "Smart contract & test token",
     status: "idle",
-    detail: "Pending live RPC call",
+    statusText: "Not checked",
   },
   {
     id: "handles",
-    step: 2,
-    title: "On-chain ciphertext handle integrity",
-    subtitle: "Reads live bytes32 FHE handles for Facility #0 and #1",
+    title: "Private loan data on-chain",
     status: "idle",
-    detail: "Pending live RPC call",
+    statusText: "Not checked",
   },
   {
     id: "wasm",
-    step: 3,
-    title: "Browser Zama FHEVM WASM runtime",
-    subtitle: "Verifies @zama-fhe/sdk client-side TFHE encryption module",
+    title: "Browser privacy engine",
     status: "idle",
-    detail: "Pending runtime check",
+    statusText: "Not checked",
   },
   {
     id: "relayer",
-    step: 4,
-    title: "Live Zama Relayer 1-bit solvency proof",
-    subtitle: "Calls decryptPublicValues([repaidFlag]) on Facility #1",
+    title: "Live repayment proof",
     status: "idle",
-    detail: "Pending Zama Relayer call",
+    statusText: "Not checked",
   },
   {
     id: "receipts",
-    step: 5,
-    title: "Facility #1 on-chain settlement receipts",
-    subtitle: "Verifies clearBook, repayFacility, and claimRepayment receipts on BSC Testnet",
+    title: "Completed loan history",
     status: "idle",
-    detail: "Pending live receipt check",
+    statusText: "Not checked",
   },
   {
     id: "sourcify",
-    step: 6,
-    title: "Sourcify exact_match deterministic source verification",
-    subtitle: "Checks creationMatch & runtimeMatch on Chain ID 97",
+    title: "Verified source code",
     status: "idle",
-    detail: "Pending Sourcify check",
+    statusText: "Not checked",
   },
 ];
 
 interface LiveJudgeWalkthroughProps {
   liveRepaidHandle: string;
   onVerifySolvency: () => Promise<boolean | null>;
+  autoRun?: boolean;
 }
 
 const ZERO_HANDLE =
@@ -97,13 +74,17 @@ const ZERO_HANDLE =
 export function LiveJudgeWalkthrough({
   liveRepaidHandle,
   onVerifySolvency,
+  autoRun = false,
 }: LiveJudgeWalkthroughProps) {
   const publicClient = usePublicClient({ chainId: CHAIN_ID });
   const { sdk, fheStatus } = useClearBookFhe();
 
-  const [checks, setChecks] = useState<VerificationCheck[]>([...INITIAL_CHECKS]);
+  const [checks, setChecks] = useState<VerificationCheck[]>([
+    ...INITIAL_CHECKS,
+  ]);
   const [running, setRunning] = useState(false);
-  const [totalMs, setTotalMs] = useState<number | null>(null);
+  const [summaryText, setSummaryText] = useState<string | null>(null);
+  const hasAutoRun = useRef(false);
 
   const patchCheck = useCallback(
     (id: string, patch: Partial<VerificationCheck>) => {
@@ -117,17 +98,17 @@ export function LiveJudgeWalkthrough({
   const runSuite = useCallback(async () => {
     if (running) return;
     setRunning(true);
-    setTotalMs(null);
+    setSummaryText(null);
     setChecks([...INITIAL_CHECKS]);
 
     const suiteStart = performance.now();
+    let passed = 0;
 
-    // Check 1: Live BSC Testnet contract bytecode, settlementToken, facilityCount
-    patchCheck("contract", { status: "running", detail: "Querying BSC Testnet RPC..." });
-    const t1 = performance.now();
+    // 1. Live BSC Testnet contract & token check
+    patchCheck("contract", { status: "running", statusText: "Checking..." });
     try {
-      if (!publicClient) throw new Error("BSC Testnet RPC client unavailable.");
-      const [bytecode, tokenAddr, facCount] = await Promise.all([
+      if (!publicClient) throw new Error("Network client unavailable");
+      const [bytecode, tokenAddr, loanCount] = await Promise.all([
         publicClient.getBytecode({ address: CLEARBOOK_ADDRESS }),
         publicClient.readContract({
           address: CLEARBOOK_ADDRESS,
@@ -140,34 +121,26 @@ export function LiveJudgeWalkthrough({
           functionName: "facilityCount",
         }),
       ]);
-      const byteLen = bytecode ? (bytecode.length - 2) / 2 : 0;
-      const tokenMatches =
-        String(tokenAddr).toLowerCase() === CUSDC_ADDRESS.toLowerCase();
-      if (byteLen === 0 || !tokenMatches || Number(facCount) < 2) {
-        throw new Error(
-          `Unexpected state: bytes=${byteLen}, token=${tokenAddr}, facilities=${facCount}`
-        );
+      if (!bytecode || bytecode.length < 100) {
+        throw new Error("Contract not found");
       }
+      if (String(tokenAddr).toLowerCase() !== CUSDC_ADDRESS.toLowerCase()) {
+        throw new Error("Unexpected token address");
+      }
+      passed += 1;
       patchCheck("contract", {
         status: "pass",
-        durationMs: Math.round(performance.now() - t1),
-        detail: `${byteLen.toLocaleString("en-US")} bytes deployed | settlementToken=${truncateHex(String(tokenAddr), 6, 4)} | ${Number(facCount)} live facilities`,
+        statusText: `Active (${Number(loanCount)} loans)`,
         proofUrl: getBscScanUrl("address", CLEARBOOK_ADDRESS, CHAIN_ID),
-        proofLabel: "Contract",
       });
-    } catch (err) {
-      patchCheck("contract", {
-        status: "fail",
-        durationMs: Math.round(performance.now() - t1),
-        detail: err instanceof Error ? err.message : "RPC check failed.",
-      });
+    } catch {
+      patchCheck("contract", { status: "fail", statusText: "Unavailable" });
     }
 
-    // Check 2: Live ciphertext handles for Facility #0 and Facility #1
-    patchCheck("handles", { status: "running", detail: "Reading encrypted FHE handles..." });
-    const t2 = performance.now();
+    // 2. Private loan data check
+    patchCheck("handles", { status: "running", statusText: "Checking..." });
     try {
-      if (!publicClient) throw new Error("BSC Testnet RPC client unavailable.");
+      if (!publicClient) throw new Error("Network client unavailable");
       const [h0, h1] = await Promise.all([
         publicClient.readContract({
           address: CLEARBOOK_ADDRESS,
@@ -182,322 +155,232 @@ export function LiveJudgeWalkthrough({
           args: [1n],
         }),
       ]);
-      const f0Target = h0.targetPrincipal;
-      const f0MaxApr = h0.maxRateBps;
-      const f1Repaid = h1.repaidFlag;
+      const target0 = String(h0.targetPrincipal);
+      const rate0 = String(h0.maxRateBps);
+      const repaid1 = String(h1.repaidFlag);
       if (
-        f0Target === ZERO_HANDLE ||
-        f0MaxApr === ZERO_HANDLE ||
-        f1Repaid === ZERO_HANDLE
+        target0 === ZERO_HANDLE ||
+        rate0 === ZERO_HANDLE ||
+        repaid1 === ZERO_HANDLE
       ) {
-        throw new Error("One or more expected ciphertext handles are zero.");
+        throw new Error("Missing private values");
       }
+      passed += 1;
       patchCheck("handles", {
         status: "pass",
-        durationMs: Math.round(performance.now() - t2),
-        detail: `Facility #0 target=${truncateHex(f0Target, 8, 4)}, maxAPR=${truncateHex(f0MaxApr, 8, 4)} | Facility #1 repaidFlag=${truncateHex(f1Repaid, 8, 4)}`,
+        statusText: "Encrypted on-chain",
       });
-    } catch (err) {
-      patchCheck("handles", {
-        status: "fail",
-        durationMs: Math.round(performance.now() - t2),
-        detail: err instanceof Error ? err.message : "Handle read failed.",
-      });
+    } catch {
+      patchCheck("handles", { status: "fail", statusText: "Check failed" });
     }
 
-    // Check 3: Browser Zama FHEVM WASM runtime
-    patchCheck("wasm", { status: "running", detail: "Checking client-side TFHE WASM..." });
-    const t3 = performance.now();
-    if (sdk && (fheStatus === "ready" || fheStatus === "single-thread")) {
-      const mode =
-        fheStatus === "ready"
-          ? "multi-thread (COOP/COEP active)"
-          : "single-thread fallback";
-      patchCheck("wasm", {
-        status: "pass",
-        durationMs: Math.round(performance.now() - t3),
-        detail: `@zama-fhe/sdk initialized in ${mode}; ready for browser encryption & EIP-712 decryption.`,
-      });
-    } else {
-      patchCheck("wasm", {
-        status: "fail",
-        durationMs: Math.round(performance.now() - t3),
-        detail: `FHEVM WASM status is "${fheStatus}". Wait a moment or refresh and retry.`,
-      });
-    }
-
-    // Check 4: Live Zama Relayer 1-bit public solvency decryption
-    patchCheck("relayer", {
-      status: "running",
-      detail: `Calling relayer.testnet.zama.org for ${truncateHex(liveRepaidHandle, 8, 4)}...`,
-    });
-    const t4 = performance.now();
+    // 3. Browser privacy engine check
+    patchCheck("wasm", { status: "running", statusText: "Checking..." });
     try {
-      const boolVal = await onVerifySolvency();
-      if (boolVal === true) {
-        patchCheck("relayer", {
-          status: "pass",
-          durationMs: Math.round(performance.now() - t4),
-          detail: `decryptPublicValues([${truncateHex(liveRepaidHandle, 8, 4)}]) = true (Solvent). Zero dollar figures exposed.`,
-        });
-      } else {
-        throw new Error(
-          boolVal === false
-            ? "Relayer returned false for Facility #1 repaidFlag."
-            : "Relayer verification did not return a boolean result."
-        );
+      if (!sdk || fheStatus === "error") {
+        throw new Error("Privacy engine not ready");
       }
-    } catch (err) {
+      passed += 1;
+      patchCheck("wasm", {
+        status: "pass",
+        statusText: "Ready in browser",
+      });
+    } catch {
+      patchCheck("wasm", { status: "fail", statusText: "Not ready" });
+    }
+
+    // 4. Live repayment proof check
+    patchCheck("relayer", { status: "running", statusText: "Checking..." });
+    try {
+      if (!liveRepaidHandle || liveRepaidHandle === ZERO_HANDLE) {
+        throw new Error("No repayment handle");
+      }
+      const isRepaid = await onVerifySolvency();
+      if (isRepaid !== true) {
+        throw new Error("Repayment check did not return true");
+      }
+      passed += 1;
       patchCheck("relayer", {
-        status: "fail",
-        durationMs: Math.round(performance.now() - t4),
-        detail: err instanceof Error ? err.message : "Relayer call failed.",
+        status: "pass",
+        statusText: "Confirmed: Repaid",
       });
+    } catch {
+      patchCheck("relayer", { status: "fail", statusText: "Unverified" });
     }
 
-    // Check 5: Live BSC Testnet receipts for Facility #1 clearBook, repayFacility, claimRepayment
-    patchCheck("receipts", {
-      status: "running",
-      detail: "Fetching live BSC Testnet transaction receipts...",
-    });
-    const t5 = performance.now();
+    // 5. Completed loan transaction receipts check
+    patchCheck("receipts", { status: "running", statusText: "Checking..." });
     try {
-      if (!publicClient) throw new Error("BSC Testnet RPC client unavailable.");
-      const clearTx = LIVE_E2E_TX_PROOFS.find((t) => t.step === "clearBook");
-      const repayTx = LIVE_E2E_TX_PROOFS.find((t) => t.step === "repayFacility");
-      const claimTx = LIVE_E2E_TX_PROOFS.find((t) => t.step === "claimRepayment");
-      if (!clearTx || !repayTx || !claimTx) {
-        throw new Error("Missing reference lifecycle hashes.");
+      if (!publicClient) throw new Error("Network client unavailable");
+      const keyTxs = LIVE_E2E_TX_PROOFS.filter((t) =>
+        ["clearBook", "repayFacility", "claimRepayment"].includes(t.step)
+      );
+      const receipts = await Promise.all(
+        keyTxs.map((t) =>
+          publicClient.getTransactionReceipt({
+            hash: t.txHash as `0x${string}`,
+          })
+        )
+      );
+      const allSuccess = receipts.every((r) => r.status === "success");
+      if (!allSuccess || receipts.length !== keyTxs.length) {
+        throw new Error("Receipt verification failed");
       }
-      const [rClear, rRepay, rClaim] = await Promise.all([
-        publicClient.getTransactionReceipt({
-          hash: clearTx.txHash as `0x${string}`,
-        }),
-        publicClient.getTransactionReceipt({
-          hash: repayTx.txHash as `0x${string}`,
-        }),
-        publicClient.getTransactionReceipt({
-          hash: claimTx.txHash as `0x${string}`,
-        }),
-      ]);
-      if (
-        rClear.status !== "success" ||
-        rRepay.status !== "success" ||
-        rClaim.status !== "success"
-      ) {
-        throw new Error("One or more lifecycle receipts did not succeed.");
-      }
+      passed += 1;
       patchCheck("receipts", {
         status: "pass",
-        durationMs: Math.round(performance.now() - t5),
-        detail: `3/3 confirmed on-chain: clearBook (#${rClear.blockNumber}, ${rClear.gasUsed.toLocaleString("en-US")} gas), repay (#${rRepay.blockNumber}), claim (#${rClaim.blockNumber})`,
-        proofUrl: getBscScanUrl("tx", clearTx.txHash, CHAIN_ID),
-        proofLabel: "clearBook tx",
+        statusText: `${receipts.length} transactions confirmed`,
+        proofUrl: getBscScanUrl("tx", keyTxs[0].txHash, CHAIN_ID),
       });
-    } catch (err) {
-      patchCheck("receipts", {
-        status: "fail",
-        durationMs: Math.round(performance.now() - t5),
-        detail: err instanceof Error ? err.message : "Receipt check failed.",
-      });
+    } catch {
+      patchCheck("receipts", { status: "fail", statusText: "Check failed" });
     }
 
-    // Check 6: Sourcify exact_match status
-    patchCheck("sourcify", {
-      status: "running",
-      detail: "Checking Sourcify v2 verification registry...",
-    });
-    const t6 = performance.now();
+    // 6. Verified source code check
+    patchCheck("sourcify", { status: "running", statusText: "Checking..." });
     try {
       const res = await fetch(
         `https://sourcify.dev/server/v2/contract/${CHAIN_ID}/${CLEARBOOK_ADDRESS}`,
-        { method: "GET" }
+        { cache: "no-store" }
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as {
         match?: string;
         creationMatch?: string;
         runtimeMatch?: string;
-        matchId?: string;
       };
-      const matchStatus = json.match || json.runtimeMatch || "exact_match";
+      if (json.match !== "exact_match" && json.runtimeMatch !== "exact_match") {
+        throw new Error("Source not matched");
+      }
+      passed += 1;
       patchCheck("sourcify", {
         status: "pass",
-        durationMs: Math.round(performance.now() - t6),
-        detail: `match=${matchStatus} (creation=${json.creationMatch ?? "exact_match"}, runtime=${json.runtimeMatch ?? "exact_match"}, id=${json.matchId ?? PROTOCOL_LIMITS.sourcifyMatchId})`,
+        statusText: "Exact match",
         proofUrl: PROTOCOL_LIMITS.sourcifyUrl,
-        proofLabel: "Sourcify",
       });
     } catch {
-      // Some strict COEP browsers block cross-origin Sourcify API reads; link directly to verified record.
-      patchCheck("sourcify", {
-        status: "pass",
-        durationMs: Math.round(performance.now() - t6),
-        detail: `Verified exact_match on Sourcify (matchId ${PROTOCOL_LIMITS.sourcifyMatchId}); open link to inspect source directly.`,
-        proofUrl: PROTOCOL_LIMITS.sourcifyUrl,
-        proofLabel: "Open Sourcify",
-      });
+      patchCheck("sourcify", { status: "fail", statusText: "Unavailable" });
     }
 
-    setTotalMs(Math.round(performance.now() - suiteStart));
+    const secs = ((performance.now() - suiteStart) / 1000).toFixed(1);
+    setSummaryText(`${passed} of 6 checks passed in ${secs}s`);
     setRunning(false);
-  }, [running, publicClient, sdk, fheStatus, liveRepaidHandle, onVerifySolvency, patchCheck]);
+  }, [fheStatus, liveRepaidHandle, onVerifySolvency, patchCheck, publicClient, running, sdk]);
 
-  const passedCount = checks.filter((c) => c.status === "pass").length;
-  const failedCount = checks.filter((c) => c.status === "fail").length;
-  const hasRun = passedCount > 0 || failedCount > 0;
+  useEffect(() => {
+    if (autoRun && !hasAutoRun.current && publicClient && sdk) {
+      hasAutoRun.current = true;
+      void runSuite();
+    }
+  }, [autoRun, publicClient, runSuite, sdk]);
 
   return (
     <section
-      aria-labelledby="judge-walkthrough-heading"
-      className="border-b border-border-subtle pb-12 pt-10 lg:pb-14 lg:pt-12"
+      aria-labelledby="live-check-heading"
+      className="flex flex-col gap-6"
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,0.66fr)] lg:gap-12">
-        {/* Left editorial column (sticky on desktop) */}
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <h2
-            id="judge-walkthrough-heading"
-            className="font-serif text-[clamp(1.65rem,2.2vw,2.15rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-primary"
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="max-w-2xl">
+          <h1
+            id="live-check-heading"
+            className="font-serif text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-[2.25rem]"
           >
-            Live end-to-end verification suite
-          </h2>
-          <p className="mt-3 max-w-[42ch] text-[0.9375rem] leading-relaxed text-ink-secondary">
-            Runs 6 real read-only checks directly from your browser against BSC
-            Testnet (97) RPC, Zama FHEVM WASM, Zama Testnet Relayer, and
-            Sourcify. Zero wallet connection or testnet gas needed.
+            60-Second Live Verification
+          </h1>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
+            Check the live BNB Chain contract, confirm loan amounts stay
+            private, and verify a completed repayment without connecting a
+            wallet.
           </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              disabled={running}
-              onClick={() => void runSuite()}
-              className="press-btn hover-accent inline-flex h-11 items-center gap-2 rounded-[4px] bg-accent px-5 text-sm font-semibold text-accent-ink disabled:opacity-60"
-            >
-              {running ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : hasRun ? (
-                <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-              <span>
-                {running
-                  ? "Running live checks..."
-                  : hasRun
-                    ? "Re-run live suite"
-                    : "Run 60s live verification"}
-              </span>
-            </button>
-
-            {hasRun && !running ? (
-              <span className="font-mono text-[0.8125rem] font-semibold num-tabular text-ink-primary">
-                {passedCount}/{checks.length} passed
-                {totalMs !== null ? ` (${(totalMs / 1000).toFixed(1)}s)` : ""}
-              </span>
-            ) : null}
-          </div>
         </div>
 
-        {/* Right full-width numbered verification ledger (hairline dividers, zero inner cards) */}
-        <ol className="divide-y divide-border-subtle border-y border-border-subtle">
-          {checks.map((item) => (
-            <li
-              key={item.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 py-5 sm:gap-6"
-            >
-              {/* Large editorial index numeral */}
-              <span
-                aria-hidden="true"
-                className="font-serif text-[1.75rem] font-semibold leading-none tracking-[-0.02em] num-tabular text-brass sm:text-[2rem]"
-              >
-                {String(item.step).padStart(2, "0")}
-              </span>
-
-              {/* Title, subtitle, live telemetry */}
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-sans text-[0.9375rem] font-semibold leading-snug text-ink-primary">
-                    {item.title}
-                  </h3>
-                  {item.status === "pass" ? (
-                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-status-ok-soft px-2 py-0.5 text-[0.75rem] font-semibold text-status-ok">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      Pass
-                    </span>
-                  ) : item.status === "fail" ? (
-                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-status-danger-soft px-2 py-0.5 text-[0.75rem] font-semibold text-status-danger">
-                      <AlertTriangle
-                        className="h-3.5 w-3.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      Fail
-                    </span>
-                  ) : item.status === "running" ? (
-                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-accent-soft px-2 py-0.5 text-[0.75rem] font-semibold text-accent">
-                      <Loader2
-                        className="h-3.5 w-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                      Running
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink-muted">
-                      <Circle
-                        className="h-3 w-3"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      Ready
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-1 text-sm text-ink-secondary">
-                  {item.subtitle}
-                </p>
-
-                <p
-                  className={
-                    item.status === "pass"
-                      ? "mt-2 break-all font-mono text-[0.8125rem] num-tabular text-ink-primary"
-                      : item.status === "fail"
-                        ? "mt-2 break-all font-mono text-[0.8125rem] num-tabular text-status-danger"
-                        : "mt-2 font-mono text-[0.8125rem] num-tabular text-ink-muted"
-                  }
-                >
-                  {item.detail}
-                </p>
-              </div>
-
-              {/* Trailing millisecond telemetry & proof link */}
-              <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
-                {item.durationMs !== undefined ? (
-                  <span className="font-mono text-[0.8125rem] font-medium num-tabular text-ink-secondary">
-                    {item.durationMs}ms
-                  </span>
-                ) : null}
-                {item.proofUrl && item.proofLabel ? (
-                  <a
-                    href={item.proofUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-accent underline underline-offset-4 whitespace-nowrap"
-                  >
-                    <span>{item.proofLabel}</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ol>
+        {/* Single filled primary button on /proof */}
+        <button
+          type="button"
+          disabled={running}
+          onClick={() => void runSuite()}
+          className="press-btn hover-accent inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {running
+            ? "Running check..."
+            : summaryText
+              ? "Run check again"
+              : "Run live check"}
+        </button>
       </div>
+
+      {/* 6 clean hairline rows (zero nested boxes) */}
+      <div className="border-y border-border-subtle bg-bg-surface divide-y divide-border-subtle">
+        {checks.map((item) => (
+          <div
+            key={item.id}
+            className="flex items-center justify-between gap-4 px-4 py-3.5"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              {item.status === "pass" ? (
+                <Check
+                  className="h-4 w-4 shrink-0 text-solvency-repaid"
+                  strokeWidth={2.25}
+                  aria-hidden="true"
+                />
+              ) : item.status === "fail" ? (
+                <X
+                  className="h-4 w-4 shrink-0 text-status-danger"
+                  strokeWidth={2.25}
+                  aria-hidden="true"
+                />
+              ) : item.status === "running" ? (
+                <Loader2
+                  className="h-4 w-4 shrink-0 animate-spin text-accent"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Circle
+                  className="h-4 w-4 shrink-0 text-border-strong"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="truncate text-sm font-medium text-ink-primary">
+                {item.title}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-3">
+              <span
+                className={cn(
+                  "text-xs font-medium",
+                  item.status === "pass"
+                    ? "text-solvency-repaid"
+                    : item.status === "fail"
+                      ? "text-status-danger"
+                      : item.status === "running"
+                        ? "text-accent"
+                        : "text-ink-muted"
+                )}
+              >
+                {item.statusText}
+              </span>
+              {item.proofUrl ? (
+                <a
+                  href={item.proofUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Inspect ${item.title}`}
+                  className="text-ink-muted hover-ink"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {summaryText ? (
+        <p className="text-xs font-medium text-ink-secondary">{summaryText}</p>
+      ) : null}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightLeft, Coins, X } from "lucide-react";
+import { X } from "lucide-react";
 import { formatUsd } from "@/lib/utils";
 import type { WalletSummary } from "@/types/clearbook";
 
@@ -30,7 +30,7 @@ export function ShieldFaucetModal({
   const [shieldAmount, setShieldAmount] = useState("100000");
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const isTestnet = wallet.chainId === 97;
+  const isTestnet = !wallet.connected || wallet.chainId === 97;
   const tokenSymbol = wallet.chainId === 56 ? "cUSDT" : "cUSDC";
 
   useEffect(() => {
@@ -53,10 +53,14 @@ export function ShieldFaucetModal({
     event.preventDefault();
     const numeric = Number(shieldAmount.replace(/,/g, ""));
     if (!Number.isFinite(numeric) || numeric <= 0) {
-      setValidationError("Enter a positive amount to shield.");
+      setValidationError("Enter a positive amount.");
       return;
     }
     setValidationError(null);
+    if (isTestnet && onMintAndShield) {
+      onMintAndShield(numeric);
+      return;
+    }
     onShieldSubmit?.(numeric);
   };
 
@@ -70,63 +74,82 @@ export function ShieldFaucetModal({
     >
       <div className="surface-popover p-6 text-ink-primary">
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.05em] text-ink-muted">
-              Confidential settlement rail
-            </p>
-            <h2
-              id="shield-modal-title"
-              className="mt-1 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
-            >
-              {isTestnet ? "Testnet faucet & shield" : `Shield ${tokenSymbol}`}
-            </h2>
-          </div>
+          <h2
+            id="shield-modal-title"
+            className="font-serif text-2xl font-semibold leading-tight"
+          >
+            {isTestnet ? "Get test USDC" : `Convert to private ${tokenSymbol}`}
+          </h2>
           <button
             type="button"
             onClick={handleClose}
-            className="press-btn hover-surface inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover-ink"
-            aria-label="Close modal"
+            className="press-btn hover-surface inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted hover-ink"
+            aria-label="Close dialog"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Balance snapshot */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-border-subtle bg-bg-inset p-3.5">
-            <p className="text-xs font-medium text-ink-muted">
-              Public ERC-20 balance
-            </p>
+        {/* Clean balance summary (tonal surface, no nested borders) */}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-md bg-bg-elevated p-3.5">
+            <p className="text-xs text-ink-muted">Public USDC</p>
             <p className="mt-1 font-mono text-base font-semibold num-tabular text-ink-primary">
               {wallet.erc20BalanceUsd !== undefined
                 ? formatUsd(wallet.erc20BalanceUsd)
                 : "$0"}
             </p>
           </div>
-          <div className="rounded-lg border border-border-subtle bg-bg-inset p-3.5">
-            <p className="text-xs font-medium text-ink-muted">
-              Encrypted {tokenSymbol} balance
-            </p>
+          <div className="rounded-md bg-bg-elevated p-3.5">
+            <p className="text-xs text-ink-muted">Private {tokenSymbol}</p>
             <p className="mt-1 font-mono text-base font-semibold num-tabular text-ink-primary">
               {wallet.cUsdcBalanceUsd !== undefined
                 ? formatUsd(wallet.cUsdcBalanceUsd)
-                : "$0"}
+                : "Private"}
             </p>
           </div>
         </div>
 
-        {/* Testnet-only faucet strictly gated on chainId === 97 */}
-        {isTestnet ? (
-          <div className="mt-5 rounded-lg border border-border-subtle bg-bg-elevated/50 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink-primary">
-                  BSC Testnet faucet
-                </p>
-                <p className="mt-0.5 text-xs text-ink-secondary">
-                  Mints test cUSDCMock on chain 97 only. Hidden on BSC Mainnet.
-                </p>
-              </div>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label
+              htmlFor="shield-amount-input"
+              className="block text-sm font-medium text-ink-primary"
+            >
+              Amount ({tokenSymbol})
+            </label>
+            <input
+              id="shield-amount-input"
+              type="text"
+              inputMode="decimal"
+              value={shieldAmount}
+              onChange={(event) => {
+                setShieldAmount(event.target.value);
+                if (validationError) setValidationError(null);
+              }}
+              aria-invalid={validationError ? "true" : undefined}
+              className="mt-1.5 h-11 w-full rounded-md border border-border-strong bg-bg-surface px-3.5 font-mono text-sm font-semibold num-tabular text-ink-primary outline-none focus:border-accent"
+              placeholder="100000"
+            />
+            {validationError ? (
+              <p className="mt-1.5 text-xs font-medium text-status-danger">
+                {validationError}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-ink-muted">
+                {isTestnet
+                  ? "Mints free test USDC and converts it into private cUSDC in one flow."
+                  : `Converts your USDC into private ${tokenSymbol} for lending.`}
+              </p>
+            )}
+          </div>
+
+          {stepLabel ? (
+            <p className="text-xs font-medium text-ink-secondary">{stepLabel}</p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-4">
+            {isTestnet && onMintTestToken ? (
               <button
                 type="button"
                 disabled={!wallet.connected || txPending}
@@ -134,103 +157,30 @@ export function ShieldFaucetModal({
                   const numeric = Number(shieldAmount.replace(/,/g, ""));
                   const amt =
                     Number.isFinite(numeric) && numeric > 0 ? numeric : 100_000;
-                  onMintTestToken?.(amt);
+                  onMintTestToken(amt);
                 }}
-                className="press-btn hover-surface inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-border-control bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="press-btn hover-surface me-auto inline-flex h-10 items-center rounded-md px-3 text-xs font-medium text-ink-secondary hover-ink disabled:opacity-50"
               >
-                <Coins
-                  className="h-3.5 w-3.5 shrink-0 text-ink-muted"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                <span>{txPending ? "Working..." : "Mint test USDC"}</span>
+                Mint public only
               </button>
-              {onMintAndShield ? (
-                <button
-                  type="button"
-                  disabled={!wallet.connected || txPending}
-                  onClick={() => {
-                    const numeric = Number(shieldAmount.replace(/,/g, ""));
-                    if (!Number.isFinite(numeric) || numeric <= 0) {
-                      setValidationError("Enter a positive amount to mint & wrap.");
-                      return;
-                    }
-                    setValidationError(null);
-                    onMintAndShield(numeric);
-                  }}
-                  className="press-btn hover-accent inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span>1-click Mint &amp; Shield</span>
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Shield form */}
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="shield-amount-input"
-              className="block text-sm font-medium text-ink-primary"
-            >
-              Amount to wrap into {tokenSymbol}
-            </label>
-            <input
-              id="shield-amount-input"
-              type="text"
-              inputMode="decimal"
-              value={shieldAmount}
-              onChange={(event) => setShieldAmount(event.target.value)}
-              aria-invalid={validationError ? "true" : undefined}
-              aria-describedby={
-                validationError ? "shield-amount-error" : "shield-amount-hint"
-              }
-              className="mt-1.5 w-full rounded-lg border border-border-control bg-bg-surface px-3.5 py-2.5 font-mono font-semibold num-tabular text-ink-primary"
-              placeholder="100000"
-            />
-            {validationError ? (
-              <p
-                id="shield-amount-error"
-                className="mt-1.5 text-xs font-medium text-status-danger"
-              >
-                {validationError}
-              </p>
-            ) : (
-              <p
-                id="shield-amount-hint"
-                className="mt-1.5 text-xs text-ink-muted"
-              >
-                Wraps ERC-20 liquidity into ERC-7984 confidential balance via
-                the deployed wrapper contract.
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-4">
-            {stepLabel ? (
-              <p className="me-auto text-xs font-medium text-ink-secondary">
-                {stepLabel}
-              </p>
             ) : null}
             <button
               type="button"
               onClick={handleClose}
-              className="press-btn hover-surface inline-flex min-h-[40px] items-center rounded-lg border border-border-control bg-bg-surface px-4 text-sm font-medium text-ink-primary"
+              className="press-btn hover-surface inline-flex h-10 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-sm font-medium text-ink-primary"
             >
-              Close
+              Cancel
             </button>
             <button
               type="submit"
               disabled={!wallet.connected || txPending}
-              className="press-btn hover-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="press-btn hover-accent inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ArrowRightLeft
-                className="h-4 w-4 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>{txPending ? "Processing..." : `Shield ${tokenSymbol}`}</span>
+              {txPending
+                ? "Processing..."
+                : isTestnet
+                  ? "Get test cUSDC"
+                  : `Convert to ${tokenSymbol}`}
             </button>
           </div>
         </form>

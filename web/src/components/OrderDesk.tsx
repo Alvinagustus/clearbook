@@ -1,23 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Lock,
-  Play,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { CopyValue } from "@/components/CopyValue";
-import { FacilityStateBadge, SolvencyBadge } from "@/components/StatusBadge";
-import {
-  DisconnectedNotice,
-  EmptyState,
-  ErrorNotice,
-  LoadingSkeleton,
-} from "@/components/StateViews";
+import { FacilityStateBadge } from "@/components/StatusBadge";
+import { EmptyState, ErrorNotice } from "@/components/StateViews";
+import { PROTOCOL_LIMITS } from "@/lib/proofData";
 import {
   cn,
   formatDateUtc,
@@ -87,31 +75,23 @@ export function OrderDesk({
   const [selectedTrancheIndex, setSelectedTrancheIndex] = useState(1);
   const [amountInput, setAmountInput] = useState("10000");
   const [amountError, setAmountError] = useState<string | null>(null);
-  const [issuerPanelOpen, setIssuerPanelOpen] = useState(false);
+  const [borrowerOpen, setBorrowerOpen] = useState(false);
   const [repayAmountInput, setRepayAmountInput] = useState("");
 
   useEffect(() => {
     setRepayAmountInput(prefilledRepayAmount ?? "");
   }, [prefilledRepayAmount, facility?.id]);
 
-  if (uiState === "loading") {
-    return (
-      <section className="surface-card p-5 sm:p-6 min-w-0">
-        <LoadingSkeleton rows={4} label="Loading selected facility desk" />
-      </section>
-    );
-  }
-
   if (uiState === "error") {
     return (
-      <section className="surface-card p-5 sm:p-6 min-w-0">
+      <section className="surface-card p-6 sm:p-8 min-w-0">
         <ErrorNotice
-          title="Facility desk unavailable"
+          title="Loan details unavailable"
           message={
             errorMessage ||
-            "Unable to read facility parameters from the contract. Retry when the RPC is responsive."
+            "Unable to load this loan right now. Try again in a moment."
           }
-          actionLabel="Retry"
+          actionLabel="Try again"
           onAction={onRetry}
         />
       </section>
@@ -120,10 +100,10 @@ export function OrderDesk({
 
   if (!facility) {
     return (
-      <section className="surface-card p-5 sm:p-6 min-w-0">
+      <section className="surface-card p-6 sm:p-8 min-w-0">
         <EmptyState
-          title="Select a credit facility"
-          description="Choose a note from the directory to inspect public yield tranches, submit a sealed commitment, or review clearing status."
+          title="Select a loan"
+          description="Choose a loan from the list to view its details or submit a private offer."
         />
       </section>
     );
@@ -140,528 +120,416 @@ export function OrderDesk({
     wallet.connected &&
     wallet.chainId !== undefined &&
     wallet.chainId !== wallet.expectedChainId;
+  const isBorrower =
+    Boolean(wallet.address) &&
+    wallet.address?.toLowerCase() === facility.issuerAddress.toLowerCase();
 
-  const executionSteps: ExecutionRailStep[] = [
-    {
-      id: "operator",
-      stepNumber: 1,
-      label: "Set ERC-7984 operator",
-      detail: wallet.operatorApproved
-        ? "ClearBook operator approval active"
-        : "Authorize ClearBook.sol to transfer cUSDC",
-      status:
-        railStatuses?.operator && railStatuses.operator !== "idle"
-          ? railStatuses.operator
-          : wallet.operatorApproved
-            ? "done"
-            : "active",
-    },
-    {
-      id: "encrypt",
-      stepNumber: 2,
-      label: "Browser encrypts amount before sending on-chain",
-      detail:
-        fheStatus === "single-thread"
-          ? "Single-thread mode active (fallback)"
-          : fheStatus === "loading"
-            ? "Loading encryption module..."
-            : fheStatus === "error"
-              ? "FHEVM initialization failed"
-              : "Local TFHE ciphertext proof ready",
-      status:
-        railStatuses?.encrypt && railStatuses.encrypt !== "idle"
-          ? railStatuses.encrypt
-          : fheStatus === "error"
-            ? "error"
-            : wallet.operatorApproved
-              ? "active"
-              : "idle",
-    },
-    {
-      id: "submit",
-      stepNumber: 3,
-      label: `Submit sealed ticket on ${wallet.chainId === 56 ? "BSC Mainnet" : "BSC Testnet"}`,
-      detail:
-        activeStepLabel || "On-chain commitment stored as euint64 handle",
-      status: railStatuses?.submit ?? "idle",
-    },
-  ];
+  const numericAmount = Number(amountInput.replace(/,/g, ""));
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const validateAmount = (raw: string): number | null => {
+    const cleaned = raw.replace(/,/g, "").trim();
+    if (!cleaned) {
+      setAmountError("Enter an offer amount in cUSDC.");
+      return null;
+    }
+    const parsed = Number(cleaned);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setAmountError("Enter a valid positive amount.");
+      return null;
+    }
+    if (parsed > PROTOCOL_LIMITS.maxTicketUsd) {
+      setAmountError(
+        `Maximum offer size is ${formatUsd(PROTOCOL_LIMITS.maxTicketUsd)}.`
+      );
+      return null;
+    }
+    setAmountError(null);
+    return parsed;
+  };
+
+  const handleSubmitOffer = () => {
     if (!wallet.connected) {
       onConnectWallet();
       return;
     }
-
-    const numeric = Number(amountInput.replace(/,/g, ""));
-    if (!Number.isFinite(numeric) || numeric <= 0) {
-      setAmountError("Enter a commitment amount greater than $0.");
+    if (isWrongChain) return;
+    if (!wallet.operatorApproved) {
+      onSetOperator?.();
       return;
     }
-    if (numeric > facility.ticketCapUsd) {
-      setAmountError(
-        `Ticket exceeds the ${formatUsd(facility.ticketCapUsd)} per-ticket cap.`
-      );
-      return;
-    }
-
-    setAmountError(null);
-    onSubmitTicket?.(numeric, activeTranche, selectedTrancheIndex);
+    const parsed = validateAmount(amountInput);
+    if (parsed === null) return;
+    onSubmitTicket?.(parsed, activeTranche, selectedTrancheIndex);
   };
+
+  const approveStatus =
+    railStatuses?.operator ?? (wallet.operatorApproved ? "done" : "pending");
+  const encryptStatus = railStatuses?.encrypt ?? "pending";
+  const submitStatus = railStatuses?.submit ?? "pending";
+
+  const primaryDisabled =
+    wallet.connected &&
+    (txPending ||
+      !isOpen ||
+      isWrongChain ||
+      facility.ticketCount >= facility.maxTickets ||
+      fheStatus === "error" ||
+      (wallet.operatorApproved &&
+        (!Number.isFinite(numericAmount) || numericAmount <= 0)));
+
+  const primaryLabel = !wallet.connected
+    ? "Connect wallet"
+    : txPending
+      ? activeStepLabel || "Submitting offer..."
+      : !isOpen
+        ? "Loan closed"
+        : facility.ticketCount >= facility.maxTickets
+          ? "Loan full"
+          : !wallet.operatorApproved
+            ? "Approve & continue"
+            : "Submit private offer";
 
   return (
     <section
-      aria-labelledby="desk-facility-title"
-      className="surface-card flex min-w-0 flex-col gap-6 p-6 sm:p-8"
+      aria-labelledby="selected-loan-heading"
+      className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8"
     >
-      {/* Facility Header & Metadata Strip */}
-      <div className="border-b border-border-subtle pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
-              {facility.code}
-            </span>
-            <FacilityStateBadge state={facility.state} />
-            <SolvencyBadge solvency={facility.solvency} />
-          </div>
-          <span className="font-mono text-[0.8125rem] num-tabular text-ink-secondary">
-            {facility.ticketCount} / {facility.maxTickets} tickets
-          </span>
+      {/* Loan Header & Clean Metadata Summary */}
+      <header className="flex flex-col gap-5 border-b border-border-subtle pb-6">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2
+            id="selected-loan-heading"
+            className="font-serif text-[1.625rem] font-semibold leading-tight text-ink-primary sm:text-[1.75rem]"
+          >
+            {facility.name}
+          </h2>
+          <FacilityStateBadge state={facility.state} />
         </div>
 
-        <h2
-          id="desk-facility-title"
-          className="mt-2.5 font-serif text-[clamp(1.75rem,2.4vw,2.25rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink-primary"
-        >
-          {facility.name}
-        </h2>
-
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4">
           <div>
-            <dt className="text-[0.8125rem] text-ink-muted">Issuer</dt>
+            <dt className="text-xs font-medium text-ink-muted">Borrower</dt>
             <dd className="mt-1">
               <CopyValue
                 value={facility.issuerAddress}
-                label="issuer address"
-                head={5}
+                label="borrower address"
+                head={6}
                 tail={4}
               />
             </dd>
           </div>
           <div>
-            <dt className="text-[0.8125rem] text-ink-muted">Tenor</dt>
-            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
+            <dt className="text-xs font-medium text-ink-muted">Duration</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink-primary num-tabular">
               {facility.tenorDays} days
             </dd>
           </div>
           <div>
-            <dt className="text-[0.8125rem] text-ink-muted">Maturity (UTC)</dt>
-            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
+            <dt className="text-xs font-medium text-ink-muted">Due date</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink-primary num-tabular">
               {formatDateUtc(facility.maturityTimestamp)}
             </dd>
           </div>
           <div>
-            <dt className="text-[0.8125rem] text-ink-muted">Ticket cap</dt>
-            <dd className="mt-1 font-mono text-[0.875rem] font-medium num-tabular text-ink-primary">
-              {formatUsd(facility.ticketCapUsd)}
+            <dt className="text-xs font-medium text-ink-muted">Max offer</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink-primary num-tabular">
+              {formatUsd(PROTOCOL_LIMITS.maxTicketUsd)}
             </dd>
           </div>
         </dl>
-      </div>
+      </header>
 
-      {/* Inset Cryptographic Ledger Bar (single hairline-divided bar, zero nested boxes) */}
-      <div className="grid grid-cols-1 divide-y divide-border-subtle border-y border-s-2 border-y-border-subtle border-s-brass bg-bg-inset sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.8125rem] font-medium text-ink-secondary">
-              Target principal (euint64)
-            </span>
-            <Lock
-              className="h-3.5 w-3.5 text-brass"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="mt-1">
-            <CopyValue
-              value={facility.targetPrincipalHandle}
-              label="target principal handle"
-              head={10}
-              tail={6}
-            />
-          </div>
+      {/* Two Subtle Tonal Privacy Indicators (zero nested borders) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between rounded-md bg-bg-elevated px-4 py-3">
+          <span className="text-xs font-medium text-ink-secondary">
+            Target loan size
+          </span>
+          <span className="text-sm font-semibold text-ink-primary">
+            Private
+          </span>
         </div>
-        <div className="px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.8125rem] font-medium text-ink-secondary">
-              Max APR ceiling (euint16)
-            </span>
-            <Lock
-              className="h-3.5 w-3.5 text-brass"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="mt-1">
-            <CopyValue
-              value={facility.maxRateTierHandle}
-              label="max APR ceiling handle"
-              head={10}
-              tail={6}
-            />
-          </div>
+        <div className="flex items-center justify-between rounded-md bg-bg-elevated px-4 py-3">
+          <span className="text-xs font-medium text-ink-secondary">
+            Max interest rate
+          </span>
+          <span className="text-sm font-semibold text-ink-primary">
+            Private
+          </span>
         </div>
       </div>
 
-      {/* Disconnected state */}
-      {!wallet.connected ? (
-        <DisconnectedNotice
-          description="Connect a BSC Testnet wallet to approve operator access, encrypt commitments in browser WASM, or manage issuer controls."
-          onConnect={onConnectWallet}
-        />
-      ) : null}
+      {/* VISUAL ANCHOR: Interest Rate Selector + Clean Dollar Input */}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-base font-semibold text-ink-primary">
+            Submit a private offer
+          </h3>
+          <span className="text-xs text-ink-muted">
+            Your dollar amount stays hidden from other lenders
+          </span>
+        </div>
 
-      {/* Lender Sealed Ticket Form (OPEN state) */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[0.9375rem] font-semibold text-ink-primary">
-              Public yield tranche
-            </span>
-            <span className="text-[0.8125rem] text-ink-muted">
-              Select target APR tier
-            </span>
-          </div>
-
-          {/* 5-button segmented control with brass active hairline */}
+        {/* Interest rate selector */}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-ink-secondary">
+            Select interest rate (APR)
+          </span>
           <div
             role="radiogroup"
-            aria-label="Public yield tranches"
-            className="relative mt-2.5 grid grid-cols-5 rounded-[4px] border border-border-subtle bg-bg-elevated p-0.5"
+            aria-label="Interest rate"
+            className="grid grid-cols-3 gap-2 sm:grid-cols-5"
           >
-            <span
-              aria-hidden="true"
-              className="pill-thumb pointer-events-none absolute inset-y-0.5 start-0.5 w-[calc(20%-0.8px)] border-b-2 border-brass bg-bg-surface shadow-sm"
-              style={{
-                transform: `translateX(${selectedTrancheIndex * 100}%)`,
-              }}
-            />
-            {facility.yieldTranchesBps.map((bps, idx) => {
-              const selected = idx === selectedTrancheIndex;
+            {facility.yieldTranchesBps.map((rateBps, index) => {
+              const selected = index === selectedTrancheIndex;
               return (
                 <button
-                  key={bps}
+                  key={rateBps}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={!isOpen}
-                  onClick={() => setSelectedTrancheIndex(idx)}
+                  disabled={!isOpen || txPending}
+                  onClick={() => setSelectedTrancheIndex(index)}
                   className={cn(
-                    "relative z-10 inline-flex h-10 items-center justify-center rounded-[2px] font-mono text-[0.8125rem] font-semibold num-tabular transition-colors duration-150 sm:text-sm",
-                    selected ? "text-ink-primary" : "text-ink-secondary hover-ink",
-                    !isOpen && "cursor-not-allowed opacity-60"
+                    "press-btn h-12 rounded-md text-sm font-semibold num-tabular disabled:opacity-50",
+                    selected
+                      ? "bg-accent text-accent-ink"
+                      : "bg-bg-elevated text-ink-primary hover:bg-bg-inset"
                   )}
                 >
-                  {formatTrancheLabel(bps)}
+                  {formatTrancheLabel(rateBps)}
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-[0.8125rem] text-ink-muted">
-            Yield tranches are public tiers. Commitment amounts, issuer target
-            principal, and max APR ceiling remain encrypted (euint64).
-          </p>
         </div>
 
-        {/* Commitment amount input */}
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+        {/* Large clean dollar amount input */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
-              htmlFor="commitment-amount-input"
-              className="text-[0.9375rem] font-semibold text-ink-primary"
+              htmlFor="offer-amount-input"
+              className="text-xs font-medium text-ink-secondary"
             >
-              Commitment amount ({wallet.chainId === 56 ? "cUSDT" : "cUSDC"})
+              Offer amount
             </label>
-            <div className="flex items-center gap-2.5 text-[0.8125rem] text-ink-secondary">
-              <span className="font-mono num-tabular">
-                Balance:{" "}
-                {wallet.cUsdcBalanceUsd !== undefined
-                  ? formatUsd(wallet.cUsdcBalanceUsd)
-                  : wallet.connected
-                    ? "Encrypted"
-                    : "$0"}
-              </span>
-              {wallet.connected &&
-              (wallet.cUsdcBalanceUsd === undefined ||
-                wallet.cUsdcBalanceUsd === 0) ? (
-                <button
-                  type="button"
-                  onClick={onOpenShieldModal}
-                  className="font-semibold text-accent underline underline-offset-4"
-                >
-                  Get test cUSDC
-                </button>
-              ) : null}
-            </div>
+            <button
+              type="button"
+              onClick={onOpenShieldModal}
+              className="text-xs font-medium text-accent underline underline-offset-4"
+            >
+              Need test funds? Get test USDC
+            </button>
           </div>
 
-          <div className="relative mt-2">
+          <div className="relative flex items-center">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 start-4 flex items-center font-mono text-2xl font-medium text-ink-muted"
+              className="pointer-events-none absolute start-4 font-serif text-2xl text-ink-muted"
             >
               $
             </span>
             <input
-              id="commitment-amount-input"
+              id="offer-amount-input"
               type="text"
               inputMode="decimal"
-              disabled={!isOpen}
               value={amountInput}
-              onChange={(event) => {
-                setAmountInput(event.target.value);
+              disabled={!isOpen || txPending}
+              onChange={(e) => {
+                setAmountInput(e.target.value);
                 if (amountError) setAmountError(null);
               }}
-              aria-invalid={amountError ? "true" : undefined}
-              aria-describedby={
-                amountError ? "commitment-error" : "commitment-hint"
-              }
-              className="w-full rounded-[4px] border border-border-control bg-bg-surface py-3.5 pe-4 ps-10 font-mono text-2xl font-semibold num-tabular text-ink-primary disabled:cursor-not-allowed disabled:bg-bg-inset disabled:opacity-60 sm:text-3xl"
-              placeholder="2500000"
+              onBlur={() => {
+                if (amountInput.trim()) validateAmount(amountInput);
+              }}
+              placeholder="10000"
+              aria-invalid={Boolean(amountError)}
+              className={cn(
+                "h-14 w-full rounded-md border bg-bg-surface pe-20 ps-9 font-serif text-2xl font-semibold text-ink-primary num-tabular outline-none transition-colors disabled:opacity-50",
+                amountError
+                  ? "border-status-danger"
+                  : "border-border-strong focus:border-accent"
+              )}
             />
+            <span className="pointer-events-none absolute end-4 text-sm font-medium text-ink-muted">
+              cUSDC
+            </span>
           </div>
 
           {amountError ? (
-            <p
-              id="commitment-error"
-              className="mt-2 text-[0.8125rem] font-medium text-status-danger"
-            >
+            <p role="alert" className="text-xs font-medium text-status-danger">
               {amountError}
             </p>
-          ) : (
-            <p id="commitment-hint" className="mt-2 text-[0.8125rem] text-ink-muted">
-              Maximum ticket cap: {formatUsd(facility.ticketCapUsd)}. All
-              intermediate coupon products are bounded safely inside euint64.
-            </p>
-          )}
+          ) : null}
         </div>
 
-        {/* Hairline-divided 3-step execution ledger (redundant operator button removed) */}
-        <div className="border-y border-border-subtle py-4">
-          <ol className="divide-y divide-border-subtle">
-            {executionSteps.map((step) => (
-              <li
-                key={step.id}
-                className="flex items-start gap-3.5 py-2.5 first:pt-0 last:pb-0 text-sm"
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] border font-mono text-[0.75rem] font-semibold num-tabular",
-                    step.status === "done"
-                      ? "border-status-ok bg-status-ok-soft text-status-ok"
-                      : step.status === "active"
-                        ? "border-brass bg-brass-soft text-brass"
-                        : step.status === "error"
-                          ? "border-status-danger bg-status-danger-soft text-status-danger"
-                          : "border-border-control bg-bg-surface text-ink-muted"
-                  )}
-                  aria-hidden="true"
-                >
-                  {step.status === "done" ? (
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  ) : (
-                    step.stepNumber
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      "text-sm font-semibold",
-                      step.status === "error"
-                        ? "text-status-danger"
-                        : "text-ink-primary"
-                    )}
-                  >
-                    {step.label}
-                  </p>
-                  <p className="text-[0.8125rem] text-ink-secondary">
-                    {step.detail}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Single clean Primary CTA + Synchronous FHE Book Clearing */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button
-            type="submit"
-            disabled={wallet.connected && (!isOpen || isWrongChain || txPending)}
-            aria-busy={txPending || undefined}
-            className="press-btn hover-accent inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[4px] bg-accent px-6 text-[0.9375rem] font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+        {/* Compact 3-Step Status Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border-subtle py-3 text-xs font-medium">
+          <span
+            className={cn(
+              approveStatus === "done"
+                ? "text-solvency-repaid font-semibold"
+                : approveStatus === "active"
+                  ? "text-accent font-semibold"
+                  : "text-ink-muted"
+            )}
           >
-            <Lock className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>
-              {!wallet.connected
-                ? "Connect wallet"
-                : txPending
-                  ? "Submitting ticket..."
-                  : isOpen
-                    ? "Submit sealed ticket"
-                    : "Book closed"}
-            </span>
-          </button>
+            1. Approve{approveStatus === "done" ? " ✓" : ""}
+          </span>
+          <span
+            className={cn(
+              encryptStatus === "done"
+                ? "text-solvency-repaid font-semibold"
+                : encryptStatus === "active"
+                  ? "text-accent font-semibold"
+                  : "text-ink-muted"
+            )}
+          >
+            2. Hide amount{encryptStatus === "done" ? " ✓" : ""}
+          </span>
+          <span
+            className={cn(
+              submitStatus === "done"
+                ? "text-solvency-repaid font-semibold"
+                : submitStatus === "active"
+                  ? "text-accent font-semibold"
+                  : "text-ink-muted"
+            )}
+          >
+            3. Submit offer{submitStatus === "done" ? " ✓" : ""}
+          </span>
+        </div>
 
+        {/* ONE Filled Primary Button + Secondary Outline Button */}
+        <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
-            disabled={
-              !isOpen ||
-              !wallet.connected ||
-              !wallet.isIssuer ||
-              isWrongChain ||
-              txPending ||
-              facility.ticketCount === 0
-            }
-            onClick={() => onClearBook?.(facility.id)}
-            className="press-btn hover-surface inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-[4px] border border-border-control bg-bg-surface px-5 text-[0.9375rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={primaryDisabled}
+            onClick={handleSubmitOffer}
+            className="press-btn hover-accent inline-flex h-11 flex-1 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Play className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>Clear book in FHE</span>
+            {primaryLabel}
           </button>
+
+          {isOpen ? (
+            <button
+              type="button"
+              disabled={
+                !wallet.connected ||
+                isWrongChain ||
+                txPending ||
+                facility.ticketCount === 0
+              }
+              onClick={() => onClearBook?.(facility.id)}
+              className="press-btn hover-surface inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-5 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Close &amp; match offers
+            </button>
+          ) : null}
         </div>
+      </div>
 
-        <p className="text-[0.8125rem] text-ink-muted">
-          Clear book runs in one synchronous on-chain FHE transaction with no
-          async KMS wait. Worst-case 8 tickets x 5 tiers uses 65.1% global HCU.
-        </p>
-      </form>
-
-      {/* Contextual Issuer Controls Drawer / Panel */}
-      <div className="border-t border-border-subtle pt-5">
+      {/* Collapsed by Default: Borrower Controls */}
+      <div className="border-t border-border-subtle pt-4">
         <button
           type="button"
-          onClick={() => setIssuerPanelOpen((prev) => !prev)}
-          aria-expanded={issuerPanelOpen}
-          className="press-btn hover-surface flex w-full items-center justify-between gap-2 rounded-[4px] border border-border-subtle bg-bg-inset px-4 py-3 text-start"
+          aria-expanded={borrowerOpen}
+          onClick={() => setBorrowerOpen((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover-ink"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <ShieldCheck
-              className="h-4 w-4 shrink-0 text-brass"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <span className="text-sm font-semibold text-ink-primary">
-              Issuer controls
-            </span>
-            <span className="hidden sm:inline text-[0.8125rem] text-ink-muted">
-              Facility lifecycle &amp; solvency proof
-            </span>
-          </div>
-          {issuerPanelOpen ? (
-            <ChevronUp
-              className="h-4 w-4 shrink-0 text-ink-muted"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          ) : (
-            <ChevronDown
-              className="h-4 w-4 shrink-0 text-ink-muted"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          )}
+          <span>Borrower controls</span>
+          <ChevronRight
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-150",
+              borrowerOpen && "rotate-90"
+            )}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
         </button>
 
-        {issuerPanelOpen ? (
-          <div className="mt-4 space-y-4 border-t border-border-subtle pt-4">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {borrowerOpen ? (
+          <div className="mt-4 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                disabled={txPending}
-                onClick={onCreateFacility}
-                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-inset px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!wallet.connected || isWrongChain || txPending}
+                onClick={() => onCreateFacility?.()}
+                className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
               >
-                Create facility
+                Create new loan
               </button>
 
-              <button
-                type="button"
-                disabled={!isCleared || !wallet.isIssuer || txPending}
-                onClick={() => onDrawDown?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Draw down raised principal
-              </button>
+              {isBorrower && (isCleared || isDrawn || isRepaid) ? (
+                <button
+                  type="button"
+                  disabled={txPending || isWrongChain}
+                  onClick={() => onDecryptIssuerTotals?.(facility.id)}
+                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
+                >
+                  Reveal loan totals
+                </button>
+              ) : null}
 
-              <button
-                type="button"
-                disabled={(!isDrawn && !isCleared) || !wallet.isIssuer || txPending}
-                onClick={() => onDecryptIssuerTotals?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Decrypt clearing totals
-              </button>
+              {isBorrower && isCleared ? (
+                <button
+                  type="button"
+                  disabled={txPending || isWrongChain}
+                  onClick={() => onDrawDown?.(facility.id)}
+                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
+                >
+                  Withdraw funds
+                </button>
+              ) : null}
 
-              <button
-                type="button"
-                disabled={(!isRepaid && !isDrawn && !facility.hasRepaymentSubmission) || txPending}
-                onClick={() => onPublishSolvency?.(facility.id)}
-                className="press-btn hover-surface inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Verify 1-bit solvency proof
-              </button>
+              {facility.repaidFlagHandle ? (
+                <button
+                  type="button"
+                  disabled={txPending}
+                  onClick={() => onPublishSolvency?.(facility.id)}
+                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
+                >
+                  Verify repayment
+                </button>
+              ) : null}
+
+              {isBorrower && isOpen ? (
+                <button
+                  type="button"
+                  disabled={txPending || isWrongChain}
+                  onClick={() => onCancelExpired?.(facility.id)}
+                  className="press-btn inline-flex h-9 items-center rounded-md px-3 text-xs font-semibold text-status-danger hover:bg-status-danger-soft disabled:opacity-50"
+                >
+                  Cancel loan
+                </button>
+              ) : null}
             </div>
 
-            {wallet.isIssuer && (isDrawn || isCleared) ? (
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-border-subtle pt-4">
+            {isBorrower && (isCleared || isDrawn) ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="text"
                   inputMode="decimal"
                   value={repayAmountInput}
                   onChange={(e) => setRepayAmountInput(e.target.value)}
-                  placeholder="Exact repayment USD (e.g. 50308.21)"
-                  aria-label="Exact repayment amount in USD"
-                  className="min-w-0 flex-1 rounded-[4px] border border-border-control bg-bg-surface px-3.5 py-2.5 font-mono text-[0.8125rem] num-tabular text-ink-primary"
+                  placeholder="Exact repayment in cUSDC"
+                  aria-label="Exact repayment amount"
+                  className="h-9 flex-1 rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm text-ink-primary num-tabular outline-none focus:border-accent"
                 />
                 <button
                   type="button"
-                  disabled={txPending}
-                  onClick={() => {
-                    const cleaned = repayAmountInput.trim().replace(/,/g, "");
-                    if (cleaned) {
-                      onRepayFacility?.(facility.id, cleaned);
-                    } else {
-                      onRepayFacility?.(facility.id);
-                    }
-                  }}
-                  className="press-btn hover-surface inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-[4px] border border-border-control bg-bg-surface px-4 text-[0.8125rem] font-semibold text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={
+                    txPending || isWrongChain || !repayAmountInput.trim()
+                  }
+                  onClick={() =>
+                    onRepayFacility?.(facility.id, repayAmountInput)
+                  }
+                  className="press-btn hover-surface inline-flex h-9 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
                 >
-                  Repay principal + interest
+                  Repay loan
                 </button>
               </div>
             ) : null}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4">
-              <p className="max-w-[48ch] text-[0.8125rem] text-ink-secondary">
-                Repayment note: partial or underfunded transfers auto-refund
-                safely without moving facility state.
-              </p>
-              <button
-                type="button"
-                disabled={!isOpen || !wallet.connected || isWrongChain || txPending}
-                onClick={() => onCancelExpired?.(facility.id)}
-                className="press-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-status-danger/50 bg-status-danger-soft px-3.5 text-[0.8125rem] font-semibold text-status-danger disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <XCircle
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-                <span>Cancel expired facility</span>
-              </button>
-            </div>
           </div>
         ) : null}
       </div>

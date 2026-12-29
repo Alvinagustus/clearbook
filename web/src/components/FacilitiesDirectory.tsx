@@ -1,7 +1,9 @@
 "use client";
 
-import { FacilityStateBadge, SolvencyBadge } from "@/components/StatusBadge";
-import { EmptyState, ErrorNotice, LoadingSkeleton } from "@/components/StateViews";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { FacilityStateBadge } from "@/components/StatusBadge";
+import { EmptyState, ErrorNotice } from "@/components/StateViews";
 import { cn } from "@/lib/utils";
 import type {
   FacilityFilter,
@@ -20,12 +22,14 @@ interface FacilitiesDirectoryProps {
   onRetry?: () => void;
 }
 
-const FILTER_CHIPS: readonly { id: FacilityFilter; label: string }[] = [
-  { id: "ALL", label: "All Facilities" },
-  { id: "OPEN", label: "Open Book" },
-  { id: "ACTIVE", label: "Cleared / Active" },
+const FILTER_TABS: readonly { id: FacilityFilter; label: string }[] = [
+  { id: "ALL", label: "All" },
+  { id: "OPEN", label: "Open" },
+  { id: "ACTIVE", label: "Active" },
   { id: "REPAID", label: "Repaid" },
 ];
+
+const INITIAL_VISIBLE_COUNT = 5;
 
 export function FacilitiesDirectory({
   facilities,
@@ -37,139 +41,138 @@ export function FacilitiesDirectory({
   onSelectFacility,
   onRetry,
 }: FacilitiesDirectoryProps) {
-  const filteredFacilities = facilities.filter((facility) => {
+  const [expanded, setExpanded] = useState(false);
+
+  const filteredFacilities = facilities.filter((loan) => {
     if (filter === "ALL") return true;
-    if (filter === "OPEN") return facility.state === "OPEN";
+    if (filter === "OPEN") return loan.state === "OPEN";
     if (filter === "ACTIVE") {
-      return facility.state === "CLEARED" || facility.state === "DRAWN";
+      return loan.state === "CLEARED" || loan.state === "DRAWN";
     }
-    if (filter === "REPAID") return facility.state === "REPAID";
+    if (filter === "REPAID") return loan.state === "REPAID";
     return true;
   });
 
+  const visibleLoans = expanded
+    ? filteredFacilities
+    : filteredFacilities.slice(0, INITIAL_VISIBLE_COUNT);
+  const hiddenCount = filteredFacilities.length - visibleLoans.length;
+
   return (
-    <section
-      aria-labelledby="facilities-heading"
-      className="flex min-w-0 flex-col"
+    <aside
+      aria-labelledby="loans-heading"
+      className="flex min-w-0 flex-col gap-3"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border-strong pb-3">
+      <div className="flex items-center justify-between gap-2">
         <h2
-          id="facilities-heading"
-          className="font-serif text-[clamp(1.65rem,2vw,2rem)] font-semibold leading-tight tracking-[-0.02em] text-ink-primary"
+          id="loans-heading"
+          className="font-sans text-lg font-semibold text-ink-primary"
         >
-          Facilities
+          Loans
         </h2>
-        <span className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
-          {filteredFacilities.length} shown
-        </span>
       </div>
 
-      {/* Hairline filter strip */}
+      {/* Filter tabs synced with URL */}
       <div
         role="tablist"
-        aria-label="Filter credit facilities"
-        className="flex flex-wrap gap-1 border-b border-border-subtle py-2"
+        aria-label="Filter loans"
+        className="flex flex-wrap gap-1"
       >
-        {FILTER_CHIPS.map((chip) => {
-          const active = filter === chip.id;
+        {FILTER_TABS.map((tab) => {
+          const active = filter === tab.id;
           return (
             <button
-              key={chip.id}
+              key={tab.id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => onFilterChange(chip.id)}
+              onClick={() => {
+                setExpanded(false);
+                onFilterChange(tab.id);
+              }}
               className={cn(
-                "press-btn relative inline-flex min-h-[34px] items-center rounded-[3px] px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors",
+                "press-btn rounded-md px-3 py-1.5 text-xs font-medium",
                 active
-                  ? "bg-bg-surface text-ink-primary font-semibold border-b-2 border-brass"
-                  : "text-ink-secondary hover-surface hover-ink border-b-2 border-transparent"
+                  ? "bg-bg-elevated text-accent font-semibold"
+                  : "text-ink-secondary hover-ink"
               )}
             >
-              {chip.label}
+              {tab.label}
             </button>
           );
         })}
       </div>
 
-      {/* Directory list states (hairline-divided ledger rail, zero nested boxes) */}
-      <div className="flex-1">
-        {uiState === "loading" ? (
-          <div className="pt-4">
-            <LoadingSkeleton rows={4} label="Loading credit facilities" />
-          </div>
-        ) : uiState === "error" ? (
-          <div className="pt-4">
-            <ErrorNotice
-              title="Could not load facilities"
-              message={
-                errorMessage ||
-                "The RPC endpoint did not return facility records. Check network connection and retry."
-              }
-              actionLabel="Retry"
-              onAction={onRetry}
-            />
-          </div>
-        ) : uiState === "empty" || filteredFacilities.length === 0 ? (
-          <div className="pt-4">
-            <EmptyState
-              title="No facilities match this filter"
-              description="No credit notes are currently in this lifecycle state. Reset the filter to inspect the full clearinghouse book."
-              actionLabel="Clear filters"
-              onAction={() => onFilterChange("ALL")}
-            />
-          </div>
-        ) : (
-          <ul
-            className="divide-y divide-border-subtle border-b border-border-subtle"
-            aria-label="Credit facilities list"
-          >
-            {filteredFacilities.map((facility) => {
-              const selected = facility.id === selectedFacilityId;
-              return (
-                <li key={facility.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectFacility(facility.id)}
-                    aria-pressed={selected}
-                    className={cn(
-                      "press-btn w-full border-s-2 px-4 py-4 text-start transition-colors duration-150",
-                      selected
-                        ? "border-s-brass bg-bg-surface"
-                        : "border-s-transparent hover-surface"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-mono text-[0.8125rem] num-tabular text-ink-muted">
-                          {facility.code}
-                        </p>
-                        <p className="mt-1 text-[0.9375rem] font-semibold leading-snug text-ink-primary truncate">
-                          {facility.name}
-                        </p>
-                      </div>
-                      <FacilityStateBadge state={facility.state} />
-                    </div>
+      {uiState === "error" ? (
+        <ErrorNotice
+          title="Could not load loans"
+          message={
+            errorMessage ||
+            "Unable to reach the network right now. Try again in a moment."
+          }
+          actionLabel="Try again"
+          onAction={onRetry}
+        />
+      ) : filteredFacilities.length === 0 ? (
+        <EmptyState
+          title="No loans in this view"
+          description="Try another filter to see available corporate loans."
+          actionLabel={filter !== "ALL" ? "Show all loans" : undefined}
+          onAction={filter !== "ALL" ? () => onFilterChange("ALL") : undefined}
+        />
+      ) : (
+        <div className="border-t border-border-subtle divide-y divide-border-subtle">
+          {visibleLoans.map((loan) => {
+            const isSelected = loan.id === selectedFacilityId;
+            return (
+              <button
+                key={loan.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelectFacility(loan.id)}
+                className={cn(
+                  "press-btn flex w-full items-center justify-between gap-3 px-3 py-4 text-start",
+                  isSelected
+                    ? "bg-bg-elevated"
+                    : "bg-transparent hover-surface"
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold text-ink-primary">
+                      {loan.name}
+                    </span>
+                    <FacilityStateBadge state={loan.state} />
+                  </div>
+                  <p className="mt-1 text-xs text-ink-secondary num-tabular">
+                    {loan.tenorDays} days
+                  </p>
+                </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-ink-secondary">
-                      <div className="flex items-center gap-3 font-mono num-tabular">
-                        <span>{facility.tenorDays}d tenor</span>
-                        <span aria-hidden="true" className="text-border-strong">
-                          /
-                        </span>
-                        <span>
-                          {facility.ticketCount} / {facility.maxTickets} tickets
-                        </span>
-                      </div>
-                      <SolvencyBadge solvency={facility.solvency} />
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </section>
+                {/* Visible click affordance before hover */}
+                <ChevronRight
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    isSelected ? "text-accent" : "text-ink-muted"
+                  )}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+
+          {hiddenCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="press-btn hover-surface w-full py-3 text-center text-xs font-semibold text-accent"
+            >
+              Show more ({hiddenCount})
+            </button>
+          ) : null}
+        </div>
+      )}
+    </aside>
   );
 }

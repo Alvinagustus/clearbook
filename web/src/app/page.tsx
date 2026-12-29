@@ -1,5 +1,5 @@
-import { DeskShell } from "@/components/DeskShell";
+import { LandingShell } from "@/components/LandingShell";
 
 export default function HomePage() {
-  return <DeskShell />;
+  return <LandingShell />;
 }

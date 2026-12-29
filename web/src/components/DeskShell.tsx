@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { formatUnits, type Hash } from "viem";
 import { AuditorModal } from "@/components/AuditorModal";
 import { ConnectWalletModal } from "@/components/ConnectWalletModal";
@@ -12,6 +13,7 @@ import { MyPositionsTable } from "@/components/MyPositionsTable";
 import { OrderDesk } from "@/components/OrderDesk";
 import { useClearBookFhe } from "@/components/Providers";
 import { ShieldFaucetModal } from "@/components/ShieldFaucetModal";
+import { DeskLayoutSkeleton } from "@/components/StateViews";
 import {
   useClearBookActions,
   type DecryptedPositionValues,
@@ -22,14 +24,44 @@ import { TOKEN_DECIMALS } from "@/lib/proofData";
 import { formatUsd, getBscScanUrl } from "@/lib/utils";
 import type { FacilityFilter } from "@/types/clearbook";
 
+type ActiveModal =
+  | null
+  | { kind: "wallet" }
+  | { kind: "shield" }
+  | { kind: "create" }
+  | { kind: "auditor"; id: number; name: string; ticketId?: number };
+
+const VALID_FILTERS: readonly FacilityFilter[] = [
+  "ALL",
+  "OPEN",
+  "ACTIVE",
+  "REPAID",
+];
+
+function parseFilterParam(raw: string | null): FacilityFilter {
+  const upper = (raw || "").toUpperCase() as FacilityFilter;
+  return VALID_FILTERS.includes(upper) ? upper : "ALL";
+}
+
+function parseLoanParam(raw: string | null): number | null {
+  if (!raw) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 /**
- * Live Web3 desk for Route 1 (/).
- * Reads BSC Testnet (97) state directly even when disconnected.
+ * Route 2 (/desk): Lending Desk with URL-synced loan & filter state,
+ * single matching skeleton, zero nested modals, and plain customer language.
  */
 export function DeskShell() {
-  const [filter, setFilter] = useState<FacilityFilter>("ALL");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const filter = parseFilterParam(searchParams.get("filter"));
+  const urlLoanId = parseLoanParam(searchParams.get("loan"));
+
   const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(
-    null
+    urlLoanId
   );
   const [decrypted, setDecrypted] = useState(false);
   const [decrypting, setDecrypting] = useState(false);
@@ -42,14 +74,8 @@ export function DeskShell() {
   const [issuerRepayPrefill, setIssuerRepayPrefill] = useState<
     Record<number, { raw: bigint; exactStr: string }>
   >({});
-  const [shieldModalOpen, setShieldModalOpen] = useState(false);
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [auditorTarget, setAuditorTarget] = useState<{
-    id: number;
-    name: string;
-    ticketId?: number;
-  } | null>(null);
+  // Single active modal state guarantees modals can never nest.
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [statusNotice, setStatusNotice] = useState<{
     message: string;
     txHash?: Hash;
@@ -69,14 +95,35 @@ export function DeskShell() {
     refetch,
   } = useClearBookData(selectedFacilityId);
 
-  // Select the first live facility once loaded (Facility #0 Atlas Logistics).
+  const updateUrlParams = useCallback(
+    (next: { filter?: FacilityFilter; loan?: number | null }) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next.filter !== undefined) {
+        if (next.filter === "ALL") params.delete("filter");
+        else params.set("filter", next.filter.toLowerCase());
+      }
+      if (next.loan !== undefined) {
+        if (next.loan === null) params.delete("loan");
+        else params.set("loan", String(next.loan));
+      }
+      const query = params.toString();
+      router.replace(query ? `/desk?${query}` : "/desk", { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  // Sync URL loan ID when facilities load.
   useEffect(() => {
+    if (urlLoanId !== null) {
+      setSelectedFacilityId(urlLoanId);
+      return;
+    }
     if (selectedFacilityId === null && facilities.length > 0) {
       setSelectedFacilityId(facilities[0].id);
     }
-  }, [facilities, selectedFacilityId]);
+  }, [facilities, selectedFacilityId, urlLoanId]);
 
-  // Clear local plaintext view whenever the wallet address changes.
+  // Reset local decrypted view on wallet switch.
   useEffect(() => {
     setDecrypted(false);
     setDecryptedMap({});
@@ -139,312 +186,278 @@ export function DeskShell() {
     }
   };
 
-  const fheLabel =
-    fheStatus === "ready"
-      ? "Ready"
-      : fheStatus === "single-thread"
-        ? "Single-thread"
-        : fheStatus === "loading"
-          ? "Loading..."
-          : "Error";
-
   return (
     <div className="min-h-dvh bg-bg-primary text-ink-primary">
       <Header
         wallet={wallet}
-        onConnectWallet={() => setWalletModalOpen(true)}
+        onConnectWallet={() => setActiveModal({ kind: "wallet" })}
         onDisconnectWallet={actions.disconnectWallet}
         onSwitchNetwork={() => void actions.switchToTestnet()}
-        onOpenShieldModal={() => setShieldModalOpen(true)}
+        onOpenShieldModal={() => setActiveModal({ kind: "shield" })}
       />
 
-      <main id="main-content">
-        {/* Full-bleed atmospheric masthead band */}
-        <div className="masthead-band">
-          <div className="w-full px-5 pb-9 pt-10 sm:px-8 lg:px-12 xl:px-16 lg:pb-11 lg:pt-12">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div className="max-w-[780px]">
-                <h1 className="font-serif text-[clamp(2.5rem,4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.025em] text-ink-primary">
-                  Confidential credit bookbuilding
-                </h1>
-                <p className="mt-3 max-w-[64ch] text-[1rem] leading-relaxed text-ink-secondary">
-                  Ticket commitments, issuer target principal, and max APR
-                  ceiling stay encrypted on-chain. Only yield tranche tiers and
-                  the 1-bit maturity solvency flag are public.
-                </p>
-              </div>
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-page flex-col gap-10 px-5 py-8 sm:px-8 lg:px-10 lg:py-10"
+      >
+        {/* Clean Page Header */}
+        <section className="max-w-3xl border-b border-border-subtle pb-6">
+          <h1 className="font-serif text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-[2.25rem]">
+            Lending Desk
+          </h1>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
+            Choose an open corporate loan, pick an interest rate, and submit a
+            private offer. Dollar amounts stay hidden from other lenders.
+          </p>
+        </section>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
-                <span className="inline-flex h-10 items-center gap-2 rounded-[4px] border border-border-subtle bg-bg-surface px-4 text-[0.8125rem] font-medium text-ink-secondary">
-                  {fheStatus === "error" ? (
-                    <AlertTriangle
-                      className="h-4 w-4 shrink-0 text-status-danger"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ShieldCheck
-                      className={
-                        fheStatus === "ready" || fheStatus === "single-thread"
-                          ? "h-4 w-4 shrink-0 text-status-ok"
-                          : "h-4 w-4 shrink-0 text-ink-muted"
-                      }
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>
-                    FHEVM WASM:{" "}
-                    <strong className="font-semibold text-ink-primary">
-                      {fheLabel}
-                    </strong>
-                  </span>
-                  {fheStatus === "error" ? (
-                    <button
-                      type="button"
-                      onClick={retryFhe}
-                      className="ms-1 font-semibold text-accent underline underline-offset-4"
-                    >
-                      Retry
-                    </button>
-                  ) : null}
-                </span>
-              </div>
+        {/* Non-blocking status notice */}
+        {statusNotice || fheError ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-bg-elevated px-4 py-3 text-sm text-ink-primary"
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{statusNotice?.message || fheError}</span>
+              {statusNotice?.txHash ? (
+                <a
+                  href={getBscScanUrl("tx", statusNotice.txHash, CHAIN_ID)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-accent underline underline-offset-4"
+                >
+                  <span>View transaction</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+              {fheStatus === "error" ? (
+                <button
+                  type="button"
+                  onClick={retryFhe}
+                  className="font-semibold text-accent underline underline-offset-4"
+                >
+                  Retry privacy engine
+                </button>
+              ) : null}
             </div>
-          </div>
-        </div>
-
-        <div className="w-full px-5 pb-20 pt-8 sm:px-8 lg:px-12 xl:px-16 lg:pt-10">
-          {/* Non-blocking status notice for live transactions & errors */}
-          {statusNotice || fheError ? (
-            <div
-              role="status"
-              className="mb-6 flex flex-wrap items-center justify-between gap-2 border-l-2 border-brass bg-bg-inset px-4 py-3 text-sm text-ink-secondary"
+            <button
+              type="button"
+              onClick={() => setStatusNotice(null)}
+              className="text-xs font-semibold text-ink-secondary hover-ink underline underline-offset-4"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span>{statusNotice?.message || fheError}</span>
-                {statusNotice?.txHash ? (
-                  <a
-                    href={getBscScanUrl("tx", statusNotice.txHash, CHAIN_ID)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-accent underline underline-offset-4"
-                  >
-                    <span>View on BscScan</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={() => setStatusNotice(null)}
-                className="font-semibold text-ink-primary underline underline-offset-4"
-              >
-                Dismiss
-              </button>
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        {/* Single matching-layout skeleton while loading */}
+        {uiState === "loading" ? (
+          <DeskLayoutSkeleton />
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <FacilitiesDirectory
+                facilities={facilities}
+                selectedFacilityId={selectedFacility?.id ?? null}
+                filter={filter}
+                uiState={uiState}
+                errorMessage={errorMessage}
+                onFilterChange={(nextFilter) =>
+                  updateUrlParams({ filter: nextFilter })
+                }
+                onSelectFacility={(id) => {
+                  setSelectedFacilityId(id);
+                  updateUrlParams({ loan: id });
+                }}
+                onRetry={() => void refetch()}
+              />
             </div>
-          ) : null}
 
-          {/* Fluid Master-Detail Clearing Desk */}
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(360px,0.34fr)_minmax(0,0.66fr)] lg:items-start xl:gap-12">
-            <FacilitiesDirectory
-              facilities={facilities}
-              selectedFacilityId={selectedFacility?.id ?? null}
-              filter={filter}
-              uiState={uiState}
-              errorMessage={errorMessage}
-              onFilterChange={setFilter}
-              onSelectFacility={setSelectedFacilityId}
-              onRetry={() => void refetch()}
-            />
-
-            <OrderDesk
-              facility={selectedFacility}
-              wallet={wallet}
-              fheStatus={fheStatus}
-              uiState={uiState}
-              errorMessage={errorMessage}
-              txPending={actions.txPending}
-              activeStepLabel={actions.activeStepLabel}
-              railStatuses={actions.railStatuses}
-              onConnectWallet={() => setWalletModalOpen(true)}
-              onOpenShieldModal={() => setShieldModalOpen(true)}
-              onSetOperator={() => void actions.setOperator()}
-              onSubmitTicket={(amount, _trancheBps, tierIndex) => {
-                if (!selectedFacility) return;
-                void actions.submitTicket(
-                  selectedFacility.id,
-                  tierIndex,
-                  amount
-                );
-              }}
-              onClearBook={(id) => void actions.clearBook(id)}
-              onCreateFacility={() => setCreateModalOpen(true)}
-              onDrawDown={(id) => void actions.drawProceeds(id)}
-              prefilledRepayAmount={
-                selectedFacility
-                  ? issuerRepayPrefill[selectedFacility.id]?.exactStr
-                  : undefined
-              }
-              onDecryptIssuerTotals={(id) => {
-                const target = facilities.find((f) => f.id === id);
-                if (!target) return;
-                void actions.decryptIssuerTotals(target).then((res) => {
-                  if (res) {
-                    const exactStr = formatUnits(
-                      res.totalRepaymentOwedRaw,
-                      TOKEN_DECIMALS
-                    );
-                    setIssuerRepayPrefill((prev) => ({
-                      ...prev,
-                      [id]: { raw: res.totalRepaymentOwedRaw, exactStr },
-                    }));
-                    announce(
-                      `Facility #${id} decrypted: Raised ${formatUsd(res.totalRaisedUsd, 2)}, Interest ${formatUsd(res.totalInterestUsd, 2)}, Exact owed ${exactStr} cUSDC (auto-filled).`
-                    );
-                  }
-                });
-              }}
-              onRepayFacility={(id, amountStr) => {
-                if (!amountStr) {
-                  announce(
-                    "Enter the exact decrypted repayment amount (up to 6 decimals) in USD before submitting."
+            <div className="lg:col-span-8">
+              <OrderDesk
+                facility={selectedFacility}
+                wallet={wallet}
+                fheStatus={fheStatus}
+                uiState={uiState}
+                errorMessage={errorMessage}
+                txPending={actions.txPending}
+                activeStepLabel={actions.activeStepLabel}
+                railStatuses={actions.railStatuses}
+                onConnectWallet={() => setActiveModal({ kind: "wallet" })}
+                onOpenShieldModal={() => setActiveModal({ kind: "shield" })}
+                onSetOperator={() => void actions.setOperator()}
+                onSubmitTicket={(amount, _trancheBps, tierIndex) => {
+                  if (!selectedFacility) return;
+                  void actions.submitTicket(
+                    selectedFacility.id,
+                    tierIndex,
+                    amount
                   );
-                  return;
+                }}
+                onClearBook={(id) => void actions.clearBook(id)}
+                onCreateFacility={() => setActiveModal({ kind: "create" })}
+                onDrawDown={(id) => void actions.drawProceeds(id)}
+                prefilledRepayAmount={
+                  selectedFacility
+                    ? issuerRepayPrefill[selectedFacility.id]?.exactStr
+                    : undefined
                 }
-                const cleaned = amountStr.trim().replace(/,/g, "");
-                const prefill = issuerRepayPrefill[id];
-                const payload =
-                  prefill && cleaned === prefill.exactStr
-                    ? prefill.raw
-                    : cleaned;
-                void actions.repayFacility(id, payload);
-              }}
-              onPublishSolvency={(id) => {
-                const target = facilities.find((f) => f.id === id);
-                if (!target?.repaidFlagHandle) {
-                  announce(
-                    "No repaidFlag handle published for this facility yet."
-                  );
-                  return;
-                }
-                void actions.verifyPublicSolvency(id, target.repaidFlagHandle);
-              }}
-              onCancelExpired={(id) => void actions.cancelFacility(id)}
-              onRetry={() => void refetch()}
-            />
-          </div>
-
-          {/* Bottom Full-Width Private Ledger: My Tickets & Allocations */}
-          <div className="mt-12 lg:mt-16">
-            <MyPositionsTable
-              positions={enrichedPositions}
-              connected={wallet.connected}
-              decrypted={decrypted}
-              decrypting={decrypting}
-              txPending={actions.txPending}
-              uiState={uiState === "loading" ? "loading" : "populated"}
-              errorMessage={errorMessage}
-              onConnectWallet={() => setWalletModalOpen(true)}
-              onToggleDecrypt={() => void handleToggleDecrypt()}
-              onClaimRefund={(positionId) => {
-                const pos = positions.find((p) => p.id === positionId);
-                if (pos) void actions.claimRefund(pos);
-              }}
-              onClaimRepayment={(positionId) => {
-                const pos = positions.find((p) => p.id === positionId);
-                if (!pos) return;
-                void actions.claimRepayment(pos).then((ok) => {
-                  if (ok && pos.facilityState === "REPAID") {
-                    setClaimedRepaymentIds((prev) => ({
-                      ...prev,
-                      [pos.id]: true,
-                    }));
-                    setDecryptedMap((prev) =>
-                      prev[pos.id]
-                        ? {
-                            ...prev,
-                            [pos.id]: {
-                              ...prev[pos.id],
-                              repaymentClaimed: true,
-                            },
-                          }
-                        : prev
-                    );
+                onDecryptIssuerTotals={(id) => {
+                  const target = facilities.find((f) => f.id === id);
+                  if (!target) return;
+                  void actions.decryptIssuerTotals(target).then((res) => {
+                    if (res) {
+                      const exactStr = formatUnits(
+                        res.totalRepaymentOwedRaw,
+                        TOKEN_DECIMALS
+                      );
+                      setIssuerRepayPrefill((prev) => ({
+                        ...prev,
+                        [id]: { raw: res.totalRepaymentOwedRaw, exactStr },
+                      }));
+                      announce(
+                        `Loan totals revealed: ${formatUsd(res.totalRaisedUsd, 2)} borrowed, ${formatUsd(res.totalInterestUsd, 2)} interest. Exact repayment (${exactStr} cUSDC) filled in.`
+                      );
+                    }
+                  });
+                }}
+                onRepayFacility={(id, amountStr) => {
+                  if (!amountStr) {
+                    announce("Enter the exact repayment amount first.");
+                    return;
                   }
-                });
-              }}
-              onOpenAuditorModal={(id, name, ticketId) => {
-                setAuditorTarget({ id, name, ticketId });
-              }}
-              onRetry={() => void refetch()}
-            />
+                  const cleaned = amountStr.trim().replace(/,/g, "");
+                  const prefill = issuerRepayPrefill[id];
+                  const payload =
+                    prefill && cleaned === prefill.exactStr
+                      ? prefill.raw
+                      : cleaned;
+                  void actions.repayFacility(id, payload);
+                }}
+                onPublishSolvency={(id) => {
+                  const target = facilities.find((f) => f.id === id);
+                  if (!target?.repaidFlagHandle) {
+                    announce("No repayment proof available for this loan yet.");
+                    return;
+                  }
+                  void actions.verifyPublicSolvency(
+                    id,
+                    target.repaidFlagHandle
+                  );
+                }}
+                onCancelExpired={(id) => void actions.cancelFacility(id)}
+                onRetry={() => void refetch()}
+              />
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* My Offers Ledger */}
+        {uiState !== "loading" ? (
+          <MyPositionsTable
+            positions={enrichedPositions}
+            connected={wallet.connected}
+            decrypted={decrypted}
+            decrypting={decrypting}
+            txPending={actions.txPending}
+            uiState="populated"
+            errorMessage={errorMessage}
+            onConnectWallet={() => setActiveModal({ kind: "wallet" })}
+            onToggleDecrypt={() => void handleToggleDecrypt()}
+            onClaimRefund={(positionId) => {
+              const pos = positions.find((p) => p.id === positionId);
+              if (pos) void actions.claimRefund(pos);
+            }}
+            onClaimRepayment={(positionId) => {
+              const pos = positions.find((p) => p.id === positionId);
+              if (!pos) return;
+              void actions.claimRepayment(pos).then((ok) => {
+                if (ok && pos.facilityState === "REPAID") {
+                  setClaimedRepaymentIds((prev) => ({
+                    ...prev,
+                    [pos.id]: true,
+                  }));
+                  setDecryptedMap((prev) =>
+                    prev[pos.id]
+                      ? {
+                          ...prev,
+                          [pos.id]: {
+                            ...prev[pos.id],
+                            repaymentClaimed: true,
+                          },
+                        }
+                      : prev
+                  );
+                }
+              });
+            }}
+            onOpenAuditorModal={(id, name, ticketId) => {
+              setActiveModal({ kind: "auditor", id, name, ticketId });
+            }}
+            onRetry={() => void refetch()}
+          />
+        ) : null}
       </main>
 
       <ConnectWalletModal
-        open={walletModalOpen}
+        open={activeModal?.kind === "wallet"}
         connected={wallet.connected}
         connectors={actions.connectors}
-        onClose={() => setWalletModalOpen(false)}
+        onClose={() => setActiveModal(null)}
         onSelectConnector={(connector, onErr) => {
           actions.connectWithConnector(connector, onErr);
         }}
       />
 
       <ShieldFaucetModal
-        open={shieldModalOpen}
-        onClose={() => setShieldModalOpen(false)}
+        open={activeModal?.kind === "shield"}
+        onClose={() => setActiveModal(null)}
         wallet={wallet}
         txPending={actions.txPending}
         stepLabel={actions.activeStepLabel}
         onMintTestToken={(amt) => void actions.mintUsdc(amt)}
         onMintAndShield={(amt) => {
           void actions.shieldUsdc(amt, true).then((ok) => {
-            if (ok) setShieldModalOpen(false);
+            if (ok) setActiveModal(null);
           });
         }}
         onShieldSubmit={(amt) => {
           void actions.shieldUsdc(amt, false).then((ok) => {
-            if (ok) setShieldModalOpen(false);
+            if (ok) setActiveModal(null);
           });
         }}
       />
 
       <CreateFacilityModal
-        open={createModalOpen}
+        open={activeModal?.kind === "create"}
         txPending={actions.txPending}
         stepLabel={actions.activeStepLabel}
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => setActiveModal(null)}
         onCreate={(input) => {
           void actions.createFacility(input).then((ok) => {
-            if (ok) setCreateModalOpen(false);
+            if (ok) setActiveModal(null);
           });
         }}
       />
 
       <AuditorModal
-        open={auditorTarget !== null}
-        facilityId={auditorTarget?.id ?? null}
-        facilityName={auditorTarget?.name ?? ""}
+        open={activeModal?.kind === "auditor"}
+        facilityId={activeModal?.kind === "auditor" ? activeModal.id : null}
+        facilityName={activeModal?.kind === "auditor" ? activeModal.name : ""}
         txPending={actions.txPending}
-        onClose={() => setAuditorTarget(null)}
+        onClose={() => setActiveModal(null)}
         onGrantAccess={(facilityId, auditorAddress) => {
           const targetFac = facilities.find((f) => f.id === facilityId);
           const isIssuer =
             Boolean(wallet.address) &&
             targetFac?.issuerAddress.toLowerCase() ===
               wallet.address?.toLowerCase();
+          const ticketId =
+            activeModal?.kind === "auditor" ? activeModal.ticketId : undefined;
           void actions
-            .grantAuditAccess(
-              facilityId,
-              auditorAddress,
-              isIssuer,
-              auditorTarget?.ticketId
-            )
+            .grantAuditAccess(facilityId, auditorAddress, isIssuer, ticketId)
             .then((ok) => {
-              if (ok) setAuditorTarget(null);
+              if (ok) setActiveModal(null);
             });
         }}
       />

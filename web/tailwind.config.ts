@@ -31,10 +31,6 @@ const config: Config = {
           ink: "var(--accent-ink)",
           soft: "var(--accent-soft)",
         },
-        brass: {
-          DEFAULT: "var(--brass)",
-          soft: "var(--brass-soft)",
-        },
         solvency: {
           repaid: "var(--solvency-repaid)",
           "repaid-soft": "var(--solvency-repaid-soft)",
@@ -53,16 +49,16 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["var(--font-cormorant)", "Georgia", "serif"],
-        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-ibm-plex-mono)", "ui-monospace", "monospace"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+      },
+      maxWidth: {
+        page: "1360px",
       },
       boxShadow: {
         card: "var(--shadow-card)",
         popover: "var(--shadow-popover)",
-      },
-      maxWidth: {
-        desk: "100%",
       },
       transitionTimingFunction: {
         clearbook: "var(--ease-out)",

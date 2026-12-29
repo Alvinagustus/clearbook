@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { ProofShell } from "@/components/ProofShell";
 
 export default function ProofPage() {
-  return <ProofShell />;
+  return (
+    <Suspense fallback={null}>
+      <ProofShell />
+    </Suspense>
+  );
 }
