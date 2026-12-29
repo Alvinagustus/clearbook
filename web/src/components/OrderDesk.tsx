@@ -167,7 +167,7 @@ export function OrderDesk({
   return (
     <section
       aria-labelledby="selected-loan-heading"
-      className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8"
+      className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8 lg:min-h-[565px]"
     >
       {/* Loan Header & Clean Metadata Summary */}
       <header className="flex flex-col gap-5 border-b border-border-subtle pb-6">
@@ -400,24 +400,38 @@ export function OrderDesk({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
-          <p className="text-sm text-ink-secondary">
-            {facility.state === "REPAID"
-              ? "This loan has been repaid. If you funded it, claim your payout in My offers below."
-              : facility.state === "CANCELLED"
-                ? "This loan was cancelled. Claim your full refund in My offers below."
-                : "Offer collection is closed for this loan. Check My offers below to reveal your numbers or claim any refund."}
-          </p>
+        <div className="flex flex-1 flex-col justify-between gap-6 border-t border-border-subtle pt-6">
+          <div className="flex flex-col gap-2">
+            <h3 className="text-base font-semibold text-ink-primary">
+              {facility.state === "REPAID"
+                ? "Loan repaid"
+                : facility.state === "CANCELLED"
+                  ? "Loan cancelled"
+                  : "Offer collection closed"}
+            </h3>
+            <p className="max-w-xl text-sm leading-relaxed text-ink-secondary">
+              {facility.state === "REPAID"
+                ? "This loan has been repaid by the borrower. If you funded it, claim your principal and interest in My offers below."
+                : facility.state === "CANCELLED"
+                  ? "This loan was cancelled before matching. Claim your full refund in My offers below."
+                  : "Offers for this loan have already been matched. Check My offers below to reveal your accepted amount or claim any unused refund."}
+            </p>
+          </div>
 
           {facility.repaidFlagHandle ? (
-            <button
-              type="button"
-              disabled={txPending}
-              onClick={() => onPublishSolvency?.(facility.id)}
-              className="press-btn hover-surface inline-flex h-10 shrink-0 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
-            >
-              Verify repayment
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
+              <span className="text-xs text-ink-muted">
+                Check public repayment status via Zama Relayer
+              </span>
+              <button
+                type="button"
+                disabled={txPending}
+                onClick={() => onPublishSolvency?.(facility.id)}
+                className="press-btn hover-surface inline-flex h-10 shrink-0 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
+              >
+                Verify repayment
+              </button>
+            </div>
           ) : null}
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import type { Hash } from "viem";
 import { AuditorModal } from "@/components/AuditorModal";
@@ -52,14 +52,13 @@ function parseLoanParam(raw: string | null): number | null {
  * Pure lending flow: browse loans, submit private offers, reveal numbers, claim refunds & payouts.
  */
 export function DeskShell() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
-  const filter = parseFilterParam(searchParams.get("filter"));
-  const urlLoanId = parseLoanParam(searchParams.get("loan"));
-
+  const [filter, setFilter] = useState<FacilityFilter>(() =>
+    parseFilterParam(searchParams.get("filter"))
+  );
   const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(
-    urlLoanId
+    () => parseLoanParam(searchParams.get("loan"))
   );
   const [decrypted, setDecrypted] = useState(false);
   const [decrypting, setDecrypting] = useState(false);
@@ -89,32 +88,26 @@ export function DeskShell() {
     refetch,
   } = useClearBookData(selectedFacilityId);
 
-  const updateUrlParams = useCallback(
-    (next: { filter?: FacilityFilter; loan?: number | null }) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (next.filter !== undefined) {
-        if (next.filter === "ALL") params.delete("filter");
-        else params.set("filter", next.filter.toLowerCase());
-      }
-      if (next.loan !== undefined) {
-        if (next.loan === null) params.delete("loan");
-        else params.set("loan", String(next.loan));
-      }
+  const syncUrl = useCallback(
+    (nextFilter: FacilityFilter, nextLoanId: number | null) => {
+      if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      if (nextFilter === "ALL") params.delete("filter");
+      else params.set("filter", nextFilter.toLowerCase());
+      if (nextLoanId === null) params.delete("loan");
+      else params.set("loan", String(nextLoanId));
       const query = params.toString();
-      router.replace(query ? `/desk?${query}` : "/desk", { scroll: false });
+      const nextUrl = query ? `/desk?${query}` : "/desk";
+      window.history.replaceState(null, "", nextUrl);
     },
-    [router, searchParams]
+    []
   );
 
   useEffect(() => {
-    if (urlLoanId !== null) {
-      setSelectedFacilityId(urlLoanId);
-      return;
-    }
     if (selectedFacilityId === null && facilities.length > 0) {
       setSelectedFacilityId(facilities[0].id);
     }
-  }, [facilities, selectedFacilityId, urlLoanId]);
+  }, [facilities, selectedFacilityId]);
 
   useEffect(() => {
     setDecrypted(false);
@@ -260,12 +253,13 @@ export function DeskShell() {
                 filter={filter}
                 uiState={uiState}
                 errorMessage={errorMessage}
-                onFilterChange={(nextFilter) =>
-                  updateUrlParams({ filter: nextFilter })
-                }
+                onFilterChange={(nextFilter) => {
+                  setFilter(nextFilter);
+                  syncUrl(nextFilter, selectedFacilityId);
+                }}
                 onSelectFacility={(id) => {
                   setSelectedFacilityId(id);
-                  updateUrlParams({ loan: id });
+                  syncUrl(filter, id);
                 }}
                 onRetry={() => void refetch()}
               />

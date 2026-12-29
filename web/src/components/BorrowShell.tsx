@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { formatUnits, type Hash } from "viem";
 import { AuditorModal } from "@/components/AuditorModal";
@@ -49,12 +49,10 @@ function parseLoanParam(raw: string | null): number | null {
  * Create loans, match offers, reveal totals, withdraw funds, repay loans, and share with auditors.
  */
 export function BorrowShell() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const urlLoanId = parseLoanParam(searchParams.get("loan"));
 
-  const [selectedLoanId, setSelectedLoanId] = useState<number | null>(
-    urlLoanId
+  const [selectedLoanId, setSelectedLoanId] = useState<number | null>(() =>
+    parseLoanParam(searchParams.get("loan"))
   );
   const [showAllLoans, setShowAllLoans] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveBorrowModal>(null);
@@ -85,14 +83,10 @@ export function BorrowShell() {
   }, [facilities, wallet.address]);
 
   useEffect(() => {
-    if (urlLoanId !== null && myLoans.some((l) => l.id === urlLoanId)) {
-      setSelectedLoanId(urlLoanId);
-      return;
-    }
     if (myLoans.length > 0 && !myLoans.some((l) => l.id === selectedLoanId)) {
       setSelectedLoanId(myLoans[0].id);
     }
-  }, [myLoans, selectedLoanId, urlLoanId]);
+  }, [myLoans, selectedLoanId]);
 
   useEffect(() => {
     setRevealedTotals({});
@@ -113,7 +107,9 @@ export function BorrowShell() {
 
   const selectLoan = (id: number) => {
     setSelectedLoanId(id);
-    router.replace(`/borrow?loan=${id}`, { scroll: false });
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `/borrow?loan=${id}`);
+    }
   };
 
   const announce = useCallback((message: string, txHash?: Hash) => {
@@ -339,7 +335,7 @@ export function BorrowShell() {
 
             {/* Right column: Selected borrower loan management */}
             {selectedLoan ? (
-              <section className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8 lg:col-span-8">
+              <section className="surface-card flex min-w-0 flex-col gap-7 p-6 sm:p-8 lg:col-span-8 lg:min-h-[460px]">
                 <header className="flex flex-col gap-5 border-b border-border-subtle pb-6">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="font-serif text-[1.625rem] font-semibold leading-tight text-ink-primary sm:text-[1.75rem]">
@@ -558,7 +554,7 @@ export function BorrowShell() {
                 )}
 
                 {/* Secondary Auditor Sharing */}
-                <div className="border-t border-border-subtle pt-4">
+                <div className="mt-auto border-t border-border-subtle pt-4">
                   <button
                     type="button"
                     disabled={actions.txPending || isWrongChain}

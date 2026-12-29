@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import type { Hash } from "viem";
 import { ConnectWalletModal } from "@/components/ConnectWalletModal";
@@ -66,10 +66,11 @@ function humanizeStep(step: string): string {
 }
 
 export function ProofShell() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
-  const activeView = parseViewParam(searchParams.get("view"));
+  const [activeView, setActiveView] = useState<ProofPerspective>(() =>
+    parseViewParam(searchParams.get("view"))
+  );
   const autoRun = searchParams.get("run") === "1";
 
   const [activeModal, setActiveModal] = useState<ActiveProofModal>(null);
@@ -102,12 +103,14 @@ export function ProofShell() {
   });
 
   const setView = (next: ProofPerspective) => {
-    const params = new URLSearchParams(searchParams.toString());
+    setActiveView(next);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
     if (next === "public") params.delete("view");
     else params.set("view", next === "eip712" ? "private" : "auditor");
     params.delete("run");
     const q = params.toString();
-    router.replace(q ? `/proof?${q}` : "/proof", { scroll: false });
+    window.history.replaceState(null, "", q ? `/proof?${q}` : "/proof");
   };
 
   const facility0 = facilities.find((f) => f.id === 0) ?? facilities[0] ?? null;

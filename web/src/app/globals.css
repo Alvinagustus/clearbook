@@ -114,6 +114,7 @@ html.theme-switching *::after {
     color: var(--ink-primary);
     font-family: var(--font-sans), system-ui, sans-serif;
     scroll-padding-block-start: 72px;
+    scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
