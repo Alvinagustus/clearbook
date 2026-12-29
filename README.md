@@ -101,11 +101,12 @@ Moving from BSC Testnet (`97`) to BSC Mainnet (`56`) requires zero Solidity chan
 
 ## Limits and known gaps
 
-- **8-offer cap per loan.** To keep `clearBook` within Zama's `5,000,000` sequential HCU depth ceiling in one transaction, each loan accepts at most 8 offers across 5 interest rate options.
-- **Public metadata remains visible.** Wallet addresses, timestamps, loan duration, and the 5 interest rate options are public on BSC Testnet. Only dollar amounts and the borrower's maximum interest rate are encrypted.
-- **Sequential HCU headroom is tight.** Worst-case `clearBook` depth uses `4,590,032` of `5,000,000` (`91.8%`), leaving limited margin for extra per-offer logic without splitting matching into multiple transactions.
-- **Testnet only.** All live deployments use `USDCMock` and `cUSDCMock` on BSC Testnet (`97`). No mainnet deployment or external smart contract security audit has been completed.
-- **Doc note.** [`docs/PROOF.md`](docs/PROOF.md) preserves the initial BSC Testnet deployment log (which recorded `10 passing` tests at that checkpoint). The current suite runs `21` passing Hardhat tests.
+- **No third-party security audit.** `ClearBook.sol` has passed 21 automated Hardhat fhEVM tests and live BSC Testnet end-to-end runs, but has not undergone an independent external smart contract security audit. Do not deposit mainnet funds before a formal audit.
+- **No on-chain KYC or AML gating.** Participation is currently permissionless on BSC Testnet. Production institutional deployment requires wallet allowlisting or compliance credentials (for example, EAS or BABT attestations) before opening or funding loans.
+- **8-offer cap per loan.** Each loan accepts at most 8 offers across 5 interest rate options so matching completes synchronously in one transaction within Zama's `5,000,000` sequential HCU depth ceiling (`4,590,032` measured, `91.8%`). Supporting larger lender syndicates requires multi-transaction batched matching.
+- **Off-chain credit underwriting and default recourse.** ClearBook enforces private settlement and publishes a 1-bit `Repaid` flag on-chain, but borrower credit scoring, legal loan agreements, and off-chain collateral recovery remain outside the smart contract.
+- **Public chain metadata.** Wallet addresses, timestamps, loan duration, and the 5 interest rate options are public on BNB Chain. Only dollar amounts and the borrower's maximum interest rate are encrypted.
+- **Testnet only.** All live deployments use `USDCMock` and `cUSDCMock` on BSC Testnet (`97`). No mainnet deployment is live.
 
 ## Local development
 
