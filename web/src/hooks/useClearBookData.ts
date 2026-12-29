@@ -75,38 +75,6 @@ export interface ClearBookDataResult {
   mounted: boolean;
 }
 
-const REPAID_CACHE_KEY = `clearbook:repaid:${CLEARBOOK_ADDRESS.toLowerCase()}`;
-
-function readRepaidCache(): Record<number, boolean> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(REPAID_CACHE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<number, boolean> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      const id = Number(k);
-      if (Number.isFinite(id) && v === true) out[id] = true;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function writeRepaidCache(map: Record<number, boolean | null>): void {
-  if (typeof window === "undefined") return;
-  try {
-    const onlyTrue: Record<string, true> = {};
-    for (const [k, v] of Object.entries(map)) {
-      if (v === true) onlyTrue[k] = true;
-    }
-    window.localStorage.setItem(REPAID_CACHE_KEY, JSON.stringify(onlyTrue));
-  } catch {
-    // Ignore storage quota / private-mode errors
-  }
-}
-
 export function useClearBookData(
   selectedFacilityId: number | null
 ): ClearBookDataResult {
@@ -138,10 +106,6 @@ export function useClearBookData(
 
   useEffect(() => {
     setMounted(true);
-    const cached = readRepaidCache();
-    if (Object.keys(cached).length > 0) {
-      setPublicRepaidMap((prev) => ({ ...cached, ...prev }));
-    }
   }, []);
 
   // Reset decrypted balance when wallet changes or disconnects.
@@ -150,11 +114,7 @@ export function useClearBookData(
   }, [address]);
 
   const setPublicRepaid = useCallback((facilityId: number, value: boolean) => {
-    setPublicRepaidMap((prev) => {
-      const next = { ...prev, [facilityId]: value };
-      if (value) writeRepaidCache(next);
-      return next;
-    });
+    setPublicRepaidMap((prev) => ({ ...prev, [facilityId]: value }));
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -361,11 +321,7 @@ export function useClearBookData(
           updates[f.id] = isRepaid;
         }
         if (Object.keys(updates).length > 0) {
-          setPublicRepaidMap((prev) => {
-            const next = { ...prev, ...updates };
-            writeRepaidCache(next);
-            return next;
-          });
+          setPublicRepaidMap((prev) => ({ ...prev, ...updates }));
         }
       })
       .catch(() => {

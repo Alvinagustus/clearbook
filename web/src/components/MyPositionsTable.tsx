@@ -149,8 +149,17 @@ export function MyPositionsTable({
                       pos.facilityState === "DRAWN" ||
                       pos.facilityState === "REPAID" ||
                       pos.facilityState === "CANCELLED");
+                  const isRepaidLoan = pos.facilityState === "REPAID";
+                  const hasFilledAllocation =
+                    pos.decryptedFilledUsd === undefined ||
+                    pos.decryptedFilledUsd > 0;
+                  const needsRevealToClaim =
+                    isRepaidLoan && !decrypted && !pos.repaymentClaimed;
                   const canClaimPayout =
-                    !pos.repaymentClaimed && pos.facilityState === "REPAID";
+                    isRepaidLoan &&
+                    decrypted &&
+                    !pos.repaymentClaimed &&
+                    hasFilledAllocation;
 
                   return (
                     <tr key={pos.id} className="hover-surface">
@@ -209,7 +218,16 @@ export function MyPositionsTable({
                             </button>
                           ) : null}
 
-                          {canClaimPayout ? (
+                          {needsRevealToClaim ? (
+                            <button
+                              type="button"
+                              disabled={decrypting || txPending}
+                              onClick={onToggleDecrypt}
+                              className="press-btn hover-surface inline-flex h-8 items-center rounded-md border border-border-strong bg-bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:opacity-50"
+                            >
+                              {decrypting ? "Checking..." : "Reveal to claim"}
+                            </button>
+                          ) : canClaimPayout ? (
                             <button
                               type="button"
                               disabled={txPending}

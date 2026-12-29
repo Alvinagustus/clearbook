@@ -19,7 +19,7 @@ import {
   type DecryptedPositionValues,
 } from "@/hooks/useClearBookActions";
 import { useClearBookData } from "@/hooks/useClearBookData";
-import { CHAIN_ID, CLEARBOOK_ADDRESS } from "@/lib/contracts/addresses";
+import { CHAIN_ID } from "@/lib/contracts/addresses";
 import { getBscScanUrl } from "@/lib/utils";
 import type { FacilityFilter } from "@/types/clearbook";
 
@@ -45,45 +45,6 @@ function parseLoanParam(raw: string | null): number | null {
   if (!raw) return null;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function getClaimedCacheKey(walletAddress: string): string {
-  return `clearbook:claimed:${CLEARBOOK_ADDRESS.toLowerCase()}:${walletAddress.toLowerCase()}`;
-}
-
-function readClaimedCache(walletAddress?: string): Record<string, boolean> {
-  if (typeof window === "undefined" || !walletAddress) return {};
-  try {
-    const raw = window.localStorage.getItem(getClaimedCacheKey(walletAddress));
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<string, boolean> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (v === true) out[k] = true;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function writeClaimedCache(
-  walletAddress: string | undefined,
-  map: Record<string, boolean>
-): void {
-  if (typeof window === "undefined" || !walletAddress) return;
-  try {
-    const onlyTrue: Record<string, true> = {};
-    for (const [k, v] of Object.entries(map)) {
-      if (v === true) onlyTrue[k] = true;
-    }
-    window.localStorage.setItem(
-      getClaimedCacheKey(walletAddress),
-      JSON.stringify(onlyTrue)
-    );
-  } catch {
-    // Ignore storage quota / private-mode errors
-  }
 }
 
 /**
@@ -151,7 +112,7 @@ export function DeskShell() {
   useEffect(() => {
     setDecrypted(false);
     setDecryptedMap({});
-    setClaimedRepaymentIds(readClaimedCache(wallet.address));
+    setClaimedRepaymentIds({});
   }, [wallet.address]);
 
   const announce = useCallback((message: string, txHash?: Hash) => {
@@ -206,17 +167,6 @@ export function DeskShell() {
     if (result) {
       setDecryptedMap(result);
       setDecrypted(true);
-      const newlyClaimed: Record<string, boolean> = {};
-      for (const [posId, val] of Object.entries(result)) {
-        if (val.repaymentClaimed) newlyClaimed[posId] = true;
-      }
-      if (Object.keys(newlyClaimed).length > 0) {
-        setClaimedRepaymentIds((prev) => {
-          const next = { ...prev, ...newlyClaimed };
-          writeClaimedCache(wallet.address, next);
-          return next;
-        });
-      }
     }
   };
 
@@ -374,11 +324,10 @@ export function DeskShell() {
               if (!pos) return;
               void actions.claimRepayment(pos).then((ok) => {
                 if (ok && pos.facilityState === "REPAID") {
-                  setClaimedRepaymentIds((prev) => {
-                    const next = { ...prev, [pos.id]: true };
-                    writeClaimedCache(wallet.address, next);
-                    return next;
-                  });
+                  setClaimedRepaymentIds((prev) => ({
+                    ...prev,
+                    [pos.id]: true,
+                  }));
                   setDecryptedMap((prev) =>
                     prev[pos.id]
                       ? {
