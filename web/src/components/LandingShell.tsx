@@ -133,11 +133,14 @@ export function LandingShell() {
                 href="/desk"
                 className="press-btn hover-surface inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-5 text-sm font-semibold text-ink-primary no-underline"
               >
-                Open Lending Desk
+                Open Lend Desk
               </Link>
-              <span className="text-xs text-ink-muted">
-                Includes free test USDC
-              </span>
+              <Link
+                href="/borrow"
+                className="text-xs font-semibold text-accent underline underline-offset-4"
+              >
+                Or create a loan (Borrow)
+              </Link>
             </div>
           </div>
         </section>

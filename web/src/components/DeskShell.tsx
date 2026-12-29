@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { formatUnits, type Hash } from "viem";
+import type { Hash } from "viem";
 import { AuditorModal } from "@/components/AuditorModal";
 import { ConnectWalletModal } from "@/components/ConnectWalletModal";
-import { CreateFacilityModal } from "@/components/CreateFacilityModal";
 import { FacilitiesDirectory } from "@/components/FacilitiesDirectory";
 import { Header } from "@/components/Header";
 import { MyPositionsTable } from "@/components/MyPositionsTable";
@@ -20,15 +20,13 @@ import {
 } from "@/hooks/useClearBookActions";
 import { useClearBookData } from "@/hooks/useClearBookData";
 import { CHAIN_ID } from "@/lib/contracts/addresses";
-import { TOKEN_DECIMALS } from "@/lib/proofData";
-import { formatUsd, getBscScanUrl } from "@/lib/utils";
+import { getBscScanUrl } from "@/lib/utils";
 import type { FacilityFilter } from "@/types/clearbook";
 
 type ActiveModal =
   | null
   | { kind: "wallet" }
   | { kind: "shield" }
-  | { kind: "create" }
   | { kind: "auditor"; id: number; name: string; ticketId?: number };
 
 const VALID_FILTERS: readonly FacilityFilter[] = [
@@ -50,8 +48,8 @@ function parseLoanParam(raw: string | null): number | null {
 }
 
 /**
- * Route 2 (/desk): Lending Desk with URL-synced loan & filter state,
- * single matching skeleton, zero nested modals, and plain customer language.
+ * Route 2 (/desk): Dedicated Lender workspace.
+ * Pure lending flow: browse loans, submit private offers, reveal numbers, claim refunds & payouts.
  */
 export function DeskShell() {
   const router = useRouter();
@@ -71,10 +69,6 @@ export function DeskShell() {
   const [claimedRepaymentIds, setClaimedRepaymentIds] = useState<
     Record<string, boolean>
   >({});
-  const [issuerRepayPrefill, setIssuerRepayPrefill] = useState<
-    Record<number, { raw: bigint; exactStr: string }>
-  >({});
-  // Single active modal state guarantees modals can never nest.
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [statusNotice, setStatusNotice] = useState<{
     message: string;
@@ -112,7 +106,6 @@ export function DeskShell() {
     [router, searchParams]
   );
 
-  // Sync URL loan ID when facilities load.
   useEffect(() => {
     if (urlLoanId !== null) {
       setSelectedFacilityId(urlLoanId);
@@ -123,12 +116,10 @@ export function DeskShell() {
     }
   }, [facilities, selectedFacilityId, urlLoanId]);
 
-  // Reset local decrypted view on wallet switch.
   useEffect(() => {
     setDecrypted(false);
     setDecryptedMap({});
     setClaimedRepaymentIds({});
-    setIssuerRepayPrefill({});
   }, [wallet.address]);
 
   const announce = useCallback((message: string, txHash?: Hash) => {
@@ -201,15 +192,22 @@ export function DeskShell() {
         className="mx-auto flex w-full max-w-page flex-col gap-10 px-5 py-8 sm:px-8 lg:px-10 lg:py-10"
       >
         {/* Clean Page Header */}
-        <section className="max-w-3xl border-b border-border-subtle pb-6">
-          <h1 className="font-serif text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-[2.25rem]">
-            Lending Desk
-          </h1>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
-            Choose an open corporate loan on BNB Chain, pick an interest rate,
-            and submit a private offer powered by Zama FHE. Dollar amounts stay
-            hidden from other lenders.
-          </p>
+        <section className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <h1 className="font-serif text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-[2.25rem]">
+              Lend
+            </h1>
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-secondary">
+              Choose an open corporate loan on BNB Chain, pick an interest rate,
+              and submit a private offer powered by Zama FHE.
+            </p>
+          </div>
+          <Link
+            href="/borrow"
+            className="text-xs font-semibold text-accent underline underline-offset-4"
+          >
+            Looking to raise a loan? Go to Borrow
+          </Link>
         </section>
 
         {/* Non-blocking status notice */}
@@ -251,7 +249,6 @@ export function DeskShell() {
           </div>
         ) : null}
 
-        {/* Single matching-layout skeleton while loading */}
         {uiState === "loading" ? (
           <DeskLayoutSkeleton />
         ) : (
@@ -296,45 +293,6 @@ export function DeskShell() {
                   );
                 }}
                 onClearBook={(id) => void actions.clearBook(id)}
-                onCreateFacility={() => setActiveModal({ kind: "create" })}
-                onDrawDown={(id) => void actions.drawProceeds(id)}
-                prefilledRepayAmount={
-                  selectedFacility
-                    ? issuerRepayPrefill[selectedFacility.id]?.exactStr
-                    : undefined
-                }
-                onDecryptIssuerTotals={(id) => {
-                  const target = facilities.find((f) => f.id === id);
-                  if (!target) return;
-                  void actions.decryptIssuerTotals(target).then((res) => {
-                    if (res) {
-                      const exactStr = formatUnits(
-                        res.totalRepaymentOwedRaw,
-                        TOKEN_DECIMALS
-                      );
-                      setIssuerRepayPrefill((prev) => ({
-                        ...prev,
-                        [id]: { raw: res.totalRepaymentOwedRaw, exactStr },
-                      }));
-                      announce(
-                        `Loan totals revealed: ${formatUsd(res.totalRaisedUsd, 2)} borrowed, ${formatUsd(res.totalInterestUsd, 2)} interest. Exact repayment (${exactStr} cUSDC) filled in.`
-                      );
-                    }
-                  });
-                }}
-                onRepayFacility={(id, amountStr) => {
-                  if (!amountStr) {
-                    announce("Enter the exact repayment amount first.");
-                    return;
-                  }
-                  const cleaned = amountStr.trim().replace(/,/g, "");
-                  const prefill = issuerRepayPrefill[id];
-                  const payload =
-                    prefill && cleaned === prefill.exactStr
-                      ? prefill.raw
-                      : cleaned;
-                  void actions.repayFacility(id, payload);
-                }}
                 onPublishSolvency={(id) => {
                   const target = facilities.find((f) => f.id === id);
                   if (!target?.repaidFlagHandle) {
@@ -346,14 +304,12 @@ export function DeskShell() {
                     target.repaidFlagHandle
                   );
                 }}
-                onCancelExpired={(id) => void actions.cancelFacility(id)}
                 onRetry={() => void refetch()}
               />
             </div>
           </div>
         )}
 
-        {/* My Offers Ledger */}
         {uiState !== "loading" ? (
           <MyPositionsTable
             positions={enrichedPositions}
@@ -429,18 +385,6 @@ export function DeskShell() {
         }}
       />
 
-      <CreateFacilityModal
-        open={activeModal?.kind === "create"}
-        txPending={actions.txPending}
-        stepLabel={actions.activeStepLabel}
-        onClose={() => setActiveModal(null)}
-        onCreate={(input) => {
-          void actions.createFacility(input).then((ok) => {
-            if (ok) setActiveModal(null);
-          });
-        }}
-      />
-
       <AuditorModal
         open={activeModal?.kind === "auditor"}
         facilityId={activeModal?.kind === "auditor" ? activeModal.id : null}
@@ -448,15 +392,10 @@ export function DeskShell() {
         txPending={actions.txPending}
         onClose={() => setActiveModal(null)}
         onGrantAccess={(facilityId, auditorAddress) => {
-          const targetFac = facilities.find((f) => f.id === facilityId);
-          const isIssuer =
-            Boolean(wallet.address) &&
-            targetFac?.issuerAddress.toLowerCase() ===
-              wallet.address?.toLowerCase();
           const ticketId =
             activeModal?.kind === "auditor" ? activeModal.ticketId : undefined;
           void actions
-            .grantAuditAccess(facilityId, auditorAddress, isIssuer, ticketId)
+            .grantAuditAccess(facilityId, auditorAddress, false, ticketId)
             .then((ok) => {
               if (ok) setActiveModal(null);
             });

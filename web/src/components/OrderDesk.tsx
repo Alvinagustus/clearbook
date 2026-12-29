@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { CopyValue } from "@/components/CopyValue";
 import { FacilityStateBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorNotice } from "@/components/StateViews";
@@ -39,13 +38,7 @@ interface OrderDeskProps {
     tierIndex: number
   ) => void;
   onClearBook?: (facilityId: number) => void;
-  onCreateFacility?: () => void;
-  onDrawDown?: (facilityId: number) => void;
-  onRepayFacility?: (facilityId: number, amountStr?: string) => void;
-  prefilledRepayAmount?: string;
-  onDecryptIssuerTotals?: (facilityId: number) => void;
   onPublishSolvency?: (facilityId: number) => void;
-  onCancelExpired?: (facilityId: number) => void;
   onRetry?: () => void;
 }
 
@@ -63,28 +56,16 @@ export function OrderDesk({
   onSetOperator,
   onSubmitTicket,
   onClearBook,
-  onCreateFacility,
-  onDrawDown,
-  onRepayFacility,
-  prefilledRepayAmount,
-  onDecryptIssuerTotals,
   onPublishSolvency,
-  onCancelExpired,
   onRetry,
 }: OrderDeskProps) {
   const [selectedTrancheIndex, setSelectedTrancheIndex] = useState(1);
   const [amountInput, setAmountInput] = useState("10000");
   const [amountError, setAmountError] = useState<string | null>(null);
-  const [borrowerOpen, setBorrowerOpen] = useState(false);
-  const [repayAmountInput, setRepayAmountInput] = useState("");
-
-  useEffect(() => {
-    setRepayAmountInput(prefilledRepayAmount ?? "");
-  }, [prefilledRepayAmount, facility?.id]);
 
   if (uiState === "error") {
     return (
-      <section className="surface-card p-6 sm:p-8 min-w-0">
+      <section className="surface-card min-w-0 p-6 sm:p-8">
         <ErrorNotice
           title="Loan details unavailable"
           message={
@@ -100,7 +81,7 @@ export function OrderDesk({
 
   if (!facility) {
     return (
-      <section className="surface-card p-6 sm:p-8 min-w-0">
+      <section className="surface-card min-w-0 p-6 sm:p-8">
         <EmptyState
           title="Select a loan"
           description="Choose a loan from the list to view its details or submit a private offer."
@@ -113,16 +94,10 @@ export function OrderDesk({
     facility.yieldTranchesBps[selectedTrancheIndex] ??
     facility.yieldTranchesBps[0];
   const isOpen = facility.state === "OPEN";
-  const isCleared = facility.state === "CLEARED";
-  const isDrawn = facility.state === "DRAWN";
-  const isRepaid = facility.state === "REPAID";
   const isWrongChain =
     wallet.connected &&
     wallet.chainId !== undefined &&
     wallet.chainId !== wallet.expectedChainId;
-  const isBorrower =
-    Boolean(wallet.address) &&
-    wallet.address?.toLowerCase() === facility.issuerAddress.toLowerCase();
 
   const numericAmount = Number(amountInput.replace(/,/g, ""));
 
@@ -239,7 +214,7 @@ export function OrderDesk({
         </dl>
       </header>
 
-      {/* Two Subtle Tonal Privacy Indicators (zero nested borders) */}
+      {/* Two Subtle Tonal Privacy Indicators */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex items-center justify-between rounded-md bg-bg-elevated px-4 py-3">
           <span className="text-xs font-medium text-ink-secondary">
@@ -259,280 +234,193 @@ export function OrderDesk({
         </div>
       </div>
 
-      {/* VISUAL ANCHOR: Interest Rate Selector + Clean Dollar Input */}
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-base font-semibold text-ink-primary">
-            Submit a private offer
-          </h3>
-          <span className="text-xs text-ink-muted">
-            Your dollar amount stays hidden from other lenders
-          </span>
-        </div>
-
-        {/* Interest rate selector */}
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-ink-secondary">
-            Select interest rate (APR)
-          </span>
-          <div
-            role="radiogroup"
-            aria-label="Interest rate"
-            className="grid grid-cols-3 gap-2 sm:grid-cols-5"
-          >
-            {facility.yieldTranchesBps.map((rateBps, index) => {
-              const selected = index === selectedTrancheIndex;
-              return (
-                <button
-                  key={rateBps}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={!isOpen || txPending}
-                  onClick={() => setSelectedTrancheIndex(index)}
-                  className={cn(
-                    "press-btn h-12 rounded-md text-sm font-semibold num-tabular disabled:opacity-50",
-                    selected
-                      ? "bg-accent text-accent-ink"
-                      : "bg-bg-elevated text-ink-primary hover:bg-bg-inset"
-                  )}
-                >
-                  {formatTrancheLabel(rateBps)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Large clean dollar amount input */}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="offer-amount-input"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Offer amount
-            </label>
-            <button
-              type="button"
-              onClick={onOpenShieldModal}
-              className="text-xs font-medium text-accent underline underline-offset-4"
-            >
-              Need test funds? Get test USDC
-            </button>
+      {/* Show Offer Form ONLY when loan is Open; otherwise show clean status + Verify repayment */}
+      {isOpen ? (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base font-semibold text-ink-primary">
+              Submit a private offer
+            </h3>
+            <span className="text-xs text-ink-muted">
+              Your dollar amount stays hidden from other lenders
+            </span>
           </div>
 
-          <div className="relative flex items-center">
+          {/* Interest rate selector */}
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium text-ink-secondary">
+              Select interest rate (APR)
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Interest rate"
+              className="grid grid-cols-3 gap-2 sm:grid-cols-5"
+            >
+              {facility.yieldTranchesBps.map((rateBps, index) => {
+                const selected = index === selectedTrancheIndex;
+                return (
+                  <button
+                    key={rateBps}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={txPending}
+                    onClick={() => setSelectedTrancheIndex(index)}
+                    className={cn(
+                      "press-btn h-12 rounded-md text-sm font-semibold num-tabular disabled:opacity-50",
+                      selected
+                        ? "bg-accent text-accent-ink"
+                        : "bg-bg-elevated text-ink-primary hover:bg-bg-inset"
+                    )}
+                  >
+                    {formatTrancheLabel(rateBps)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Dollar amount input */}
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="offer-amount-input"
+                className="text-xs font-medium text-ink-secondary"
+              >
+                Offer amount
+              </label>
+              <button
+                type="button"
+                onClick={onOpenShieldModal}
+                className="text-xs font-medium text-accent underline underline-offset-4"
+              >
+                Need test funds? Get test USDC
+              </button>
+            </div>
+
+            <div className="relative flex items-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute start-4 font-serif text-2xl text-ink-muted"
+              >
+                $
+              </span>
+              <input
+                id="offer-amount-input"
+                type="text"
+                inputMode="decimal"
+                value={amountInput}
+                disabled={txPending}
+                onChange={(e) => {
+                  setAmountInput(e.target.value);
+                  if (amountError) setAmountError(null);
+                }}
+                onBlur={() => {
+                  if (amountInput.trim()) validateAmount(amountInput);
+                }}
+                placeholder="10000"
+                aria-invalid={Boolean(amountError)}
+                className={cn(
+                  "h-14 w-full rounded-md border bg-bg-surface pe-20 ps-9 font-serif text-2xl font-semibold text-ink-primary num-tabular outline-none transition-colors disabled:opacity-50",
+                  amountError
+                    ? "border-status-danger"
+                    : "border-border-strong focus:border-accent"
+                )}
+              />
+              <span className="pointer-events-none absolute end-4 text-sm font-medium text-ink-muted">
+                cUSDC
+              </span>
+            </div>
+
+            {amountError ? (
+              <p role="alert" className="text-xs font-medium text-status-danger">
+                {amountError}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Compact 3-Step Status Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border-subtle py-3 text-xs font-medium">
             <span
-              aria-hidden="true"
-              className="pointer-events-none absolute start-4 font-serif text-2xl text-ink-muted"
-            >
-              $
-            </span>
-            <input
-              id="offer-amount-input"
-              type="text"
-              inputMode="decimal"
-              value={amountInput}
-              disabled={!isOpen || txPending}
-              onChange={(e) => {
-                setAmountInput(e.target.value);
-                if (amountError) setAmountError(null);
-              }}
-              onBlur={() => {
-                if (amountInput.trim()) validateAmount(amountInput);
-              }}
-              placeholder="10000"
-              aria-invalid={Boolean(amountError)}
               className={cn(
-                "h-14 w-full rounded-md border bg-bg-surface pe-20 ps-9 font-serif text-2xl font-semibold text-ink-primary num-tabular outline-none transition-colors disabled:opacity-50",
-                amountError
-                  ? "border-status-danger"
-                  : "border-border-strong focus:border-accent"
+                approveStatus === "done"
+                  ? "text-solvency-repaid font-semibold"
+                  : approveStatus === "active"
+                    ? "text-accent font-semibold"
+                    : "text-ink-muted"
               )}
-            />
-            <span className="pointer-events-none absolute end-4 text-sm font-medium text-ink-muted">
-              cUSDC
+            >
+              1. Approve{approveStatus === "done" ? " ✓" : ""}
+            </span>
+            <span
+              className={cn(
+                encryptStatus === "done"
+                  ? "text-solvency-repaid font-semibold"
+                  : encryptStatus === "active"
+                    ? "text-accent font-semibold"
+                    : "text-ink-muted"
+              )}
+            >
+              2. Hide amount{encryptStatus === "done" ? " ✓" : ""}
+            </span>
+            <span
+              className={cn(
+                submitStatus === "done"
+                  ? "text-solvency-repaid font-semibold"
+                  : submitStatus === "active"
+                    ? "text-accent font-semibold"
+                    : "text-ink-muted"
+              )}
+            >
+              3. Submit offer{submitStatus === "done" ? " ✓" : ""}
             </span>
           </div>
 
-          {amountError ? (
-            <p role="alert" className="text-xs font-medium text-status-danger">
-              {amountError}
-            </p>
-          ) : null}
-        </div>
-
-        {/* Compact 3-Step Status Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border-subtle py-3 text-xs font-medium">
-          <span
-            className={cn(
-              approveStatus === "done"
-                ? "text-solvency-repaid font-semibold"
-                : approveStatus === "active"
-                  ? "text-accent font-semibold"
-                  : "text-ink-muted"
-            )}
-          >
-            1. Approve{approveStatus === "done" ? " ✓" : ""}
-          </span>
-          <span
-            className={cn(
-              encryptStatus === "done"
-                ? "text-solvency-repaid font-semibold"
-                : encryptStatus === "active"
-                  ? "text-accent font-semibold"
-                  : "text-ink-muted"
-            )}
-          >
-            2. Hide amount{encryptStatus === "done" ? " ✓" : ""}
-          </span>
-          <span
-            className={cn(
-              submitStatus === "done"
-                ? "text-solvency-repaid font-semibold"
-                : submitStatus === "active"
-                  ? "text-accent font-semibold"
-                  : "text-ink-muted"
-            )}
-          >
-            3. Submit offer{submitStatus === "done" ? " ✓" : ""}
-          </span>
-        </div>
-
-        {/* ONE Filled Primary Button + Secondary Outline Button */}
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            disabled={primaryDisabled}
-            onClick={handleSubmitOffer}
-            className="press-btn hover-accent inline-flex h-11 flex-1 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {primaryLabel}
-          </button>
-
-          {isOpen ? (
+          {/* ONE Filled Primary Button + Secondary Match Action */}
+          <div className="flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
-              disabled={
-                !wallet.connected ||
-                isWrongChain ||
-                txPending ||
-                facility.ticketCount === 0
-              }
-              onClick={() => onClearBook?.(facility.id)}
-              className="press-btn hover-surface inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-5 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={primaryDisabled}
+              onClick={handleSubmitOffer}
+              className="press-btn hover-accent inline-flex h-11 flex-1 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Close &amp; match offers
+              {primaryLabel}
             </button>
-          ) : null}
-        </div>
-      </div>
 
-      {/* Collapsed by Default: Borrower Controls */}
-      <div className="border-t border-border-subtle pt-4">
-        <button
-          type="button"
-          aria-expanded={borrowerOpen}
-          onClick={() => setBorrowerOpen((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover-ink"
-        >
-          <span>Borrower controls</span>
-          <ChevronRight
-            className={cn(
-              "h-3.5 w-3.5 transition-transform duration-150",
-              borrowerOpen && "rotate-90"
-            )}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-        </button>
-
-        {borrowerOpen ? (
-          <div className="mt-4 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
+            {facility.ticketCount > 0 ? (
               <button
                 type="button"
                 disabled={!wallet.connected || isWrongChain || txPending}
-                onClick={() => onCreateFacility?.()}
-                className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
+                onClick={() => onClearBook?.(facility.id)}
+                className="press-btn hover-surface inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-5 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Create new loan
+                Close &amp; match offers
               </button>
-
-              {isBorrower && (isCleared || isDrawn || isRepaid) ? (
-                <button
-                  type="button"
-                  disabled={txPending || isWrongChain}
-                  onClick={() => onDecryptIssuerTotals?.(facility.id)}
-                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
-                >
-                  Reveal loan totals
-                </button>
-              ) : null}
-
-              {isBorrower && isCleared ? (
-                <button
-                  type="button"
-                  disabled={txPending || isWrongChain}
-                  onClick={() => onDrawDown?.(facility.id)}
-                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
-                >
-                  Withdraw funds
-                </button>
-              ) : null}
-
-              {facility.repaidFlagHandle ? (
-                <button
-                  type="button"
-                  disabled={txPending}
-                  onClick={() => onPublishSolvency?.(facility.id)}
-                  className="press-btn hover-surface inline-flex h-9 items-center rounded-md border border-border-strong bg-bg-surface px-3.5 text-xs font-semibold text-ink-primary disabled:opacity-50"
-                >
-                  Verify repayment
-                </button>
-              ) : null}
-
-              {isBorrower && isOpen ? (
-                <button
-                  type="button"
-                  disabled={txPending || isWrongChain}
-                  onClick={() => onCancelExpired?.(facility.id)}
-                  className="press-btn inline-flex h-9 items-center rounded-md px-3 text-xs font-semibold text-status-danger hover:bg-status-danger-soft disabled:opacity-50"
-                >
-                  Cancel loan
-                </button>
-              ) : null}
-            </div>
-
-            {isBorrower && (isCleared || isDrawn) ? (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={repayAmountInput}
-                  onChange={(e) => setRepayAmountInput(e.target.value)}
-                  placeholder="Exact repayment in cUSDC"
-                  aria-label="Exact repayment amount"
-                  className="h-9 flex-1 rounded-md border border-border-strong bg-bg-surface px-3 font-mono text-sm text-ink-primary num-tabular outline-none focus:border-accent"
-                />
-                <button
-                  type="button"
-                  disabled={
-                    txPending || isWrongChain || !repayAmountInput.trim()
-                  }
-                  onClick={() =>
-                    onRepayFacility?.(facility.id, repayAmountInput)
-                  }
-                  className="press-btn hover-surface inline-flex h-9 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
-                >
-                  {txPending && activeStepLabel ? activeStepLabel : "Repay loan"}
-                </button>
-              </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+          <p className="text-sm text-ink-secondary">
+            {facility.state === "REPAID"
+              ? "This loan has been repaid. If you funded it, claim your payout in My offers below."
+              : facility.state === "CANCELLED"
+                ? "This loan was cancelled. Claim your full refund in My offers below."
+                : "Offer collection is closed for this loan. Check My offers below to reveal your numbers or claim any refund."}
+          </p>
+
+          {facility.repaidFlagHandle ? (
+            <button
+              type="button"
+              disabled={txPending}
+              onClick={() => onPublishSolvency?.(facility.id)}
+              className="press-btn hover-surface inline-flex h-10 shrink-0 items-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
+            >
+              Verify repayment
+            </button>
+          ) : null}
+        </div>
+      )}
     </section>
   );
 }

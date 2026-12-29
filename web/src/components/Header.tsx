@@ -20,7 +20,8 @@ interface HeaderProps {
 
 const ROUTES = [
   { href: "/", label: "Overview" },
-  { href: "/desk", label: "Lending Desk" },
+  { href: "/desk", label: "Lend" },
+  { href: "/borrow", label: "Borrow" },
   { href: "/proof", label: "Privacy Proof" },
 ] as const;
 

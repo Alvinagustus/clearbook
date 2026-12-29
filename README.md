@@ -129,7 +129,7 @@ npm run dev
 ## Repository layout
 
 - `contracts/`: Hardhat project containing `ClearBook.sol`, 21 fhEVM tests, deployment scripts, and `deployments/bscTestnet-e2e.json`.
-- `web/`: Next.js App Router frontend with routes `/` (overview), `/desk` (Lending Desk), and `/proof` (60-Second Judge Check and transaction proofs).
+- `web/`: Next.js App Router frontend with routes `/` (Overview), `/desk` (Lend), `/borrow` (Borrow), and `/proof` (Privacy Proof).
 - `docs/PROOF.md`: Live BSC Testnet deployment addresses, Loan #1 transaction hashes, and gas measurements.
 
 ## License
