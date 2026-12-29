@@ -1,99 +1,115 @@
 # ClearBook
 
-ClearBook is a private corporate lending platform on BNB Chain.
+ClearBook is a private corporate lending platform on BNB Chain, built for the BNB Privacy Hackathon (Zama Track: Confidential Onchain Finance).
 
-Companies raise fixed-term loans without revealing how much they want to borrow or the highest interest rate they are willing to pay. Lenders submit private dollar offers at public interest rates so competitors cannot copy or undercut their bids. Everything is matched automatically on-chain using Zama Fully Homomorphic Encryption (FHE), and anyone can verify whether a loan was repaid without seeing the dollar amounts.
+A borrower can raise a fixed-term loan without revealing how much money it wants or the highest interest rate it will pay. Lenders submit private dollar offers at public interest rates so competitors cannot copy or undercut those offers. The contract matches offers automatically on-chain, and anyone can verify whether a loan was repaid without seeing the dollar totals.
 
-- **Live app:** https://clearbook-bice.vercel.app
-- **Demo video:** `[DEMO_VIDEO_URL_PLACEHOLDER]`
-- **Verified smart contract (Sourcify):** [`exact_match` on Chain 97](https://repo.sourcify.dev/97/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF)
-- **Explorer (BscScan Testnet):** [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF)
+- **Live app:** [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) (routes `/`, `/desk`, and `/proof`)
+- **Verified smart contract (Sourcify):** [`exact_match` on BSC Testnet](https://repo.sourcify.dev/97/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF) (match ID `64240603`)
+- **Block explorer (BscScan Testnet):** [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF)
 
 ## Two ways to try ClearBook
 
-Open https://clearbook-bice.vercel.app and choose your path right from the home page:
+Open [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) and choose either path from the home page.
 
 ### 1. 60-Second Judge Check (no wallet needed)
 
-1. Click **Run 60s live check** (or open `/proof`).
-2. Your browser runs 6 live read-only checks directly against BSC Testnet, the Zama Testnet Relayer, and Sourcify:
-   - Live smart contract and test token deployment
-   - Encrypted loan targets and rate caps on-chain
+1. Click **Run 60s live check** on the home page, or open [`/proof?run=1`](https://clearbook-bice.vercel.app/proof?run=1).
+2. Wait as your browser runs 6 read-only checks directly against BSC Testnet, the Zama Testnet Relayer, and Sourcify. The checks confirm:
+   - Smart contract and test token deployment on BSC Testnet
+   - Encrypted loan target and maximum interest rate stored on-chain
    - In-browser encryption engine readiness
-   - Live public repayment verification (`Repaid: Yes`)
-   - Confirmed settlement transaction history
+   - Live public repayment status (`Repaid: Yes`) for Loan #1
+   - Confirmed settlement transaction receipts
    - Verified contract source code (`exact_match`)
-3. Switch between **Public explorer**, **Your private view**, and **Auditor view** to compare what outsiders see versus authorized parties.
+3. Switch between **Public explorer**, **Your private view**, and **Auditor view** to compare what outsiders see against what authorized wallets see.
 
-### 2. Full End-to-End Test (with your own wallet)
+### 2. Full End-to-End Test on the Lending Desk (with your wallet)
 
-1. Click **Open Lending Desk** (or open `/desk`) and connect MetaMask, Rabby, Trust Wallet, or any browser wallet on **BSC Testnet** (with a small amount of `tBNB` for gas).
-2. Click **Get test USDC** in the top bar, enter an amount (for example `50000`), and click **Get test cUSDC**. This mints free test USDC and converts it into private `cUSDC`.
-3. Select **Atlas Logistics 90D Senior Facility**, pick an interest rate (for example `7.5%`), enter your offer amount, and click **Submit private offer**.
-4. Scroll to **My offers** and click **Reveal my numbers** to sign a gasless wallet message and view your private figures locally. Click **Share with auditor** on any row to grant read-only access to an auditor wallet.
-5. Expand **Borrower controls** -> **Create new loan** if you want to open your own loan, match offers, withdraw funds, and repay the full lifecycle end to end.
+1. Click **Open Lending Desk**, or open [`/desk`](https://clearbook-bice.vercel.app/desk). Connect MetaMask, Rabby, Trust Wallet, or another browser wallet on BSC Testnet with a small amount of `tBNB` for gas.
+2. Click **Get test USDC** in the top bar, enter an amount such as `50000`, and click **Get test cUSDC**. The app mints free test USDC and converts it into private `cUSDC`.
+3. Select **Atlas Logistics 90D Senior Facility** (Loan #0), pick an interest rate such as `7.5%`, enter an offer amount, and click **Submit private offer**.
+4. Scroll to **My offers** and click **Reveal my numbers**. Sign the gasless wallet message to view your private dollar figures locally.
+5. Click **Share with auditor** on any row to grant read-only access to an auditor wallet address.
+6. Expand **Borrower controls** and select **Create new loan** if you want to open a loan, match offers, withdraw funds, and repay the loan end to end.
 
-## How it works
+## How a loan works
 
-1. **Borrower opens a loan:** Sets a private target loan size, a private maximum interest rate, a loan duration (for example 90 days), and 5 public interest rate options.
-2. **Lenders submit private offers:** Each lender picks one of the 5 interest rates, encrypts their dollar amount in the browser, and deposits private `cUSDC` into the contract.
-3. **Matched privately on-chain:** In one transaction, the contract fills the lowest interest rates first, rejects offers above the borrower's hidden rate cap, and stops once the hidden target loan size is reached.
-4. **Repayment and public check:** When the borrower repays principal plus interest, the contract checks exact payment privately and publishes a single public `Repaid: Yes` flag without revealing dollar totals.
+1. **Borrower opens a loan.** The borrower sets a private target loan size, a private maximum interest rate, a public duration in days, and 5 public interest rate options.
+2. **Lenders submit private offers.** Each lender chooses one of the 5 public interest rates, encrypts a dollar amount in the browser, and deposits private `cUSDC` into the contract.
+3. **Contract matches offers on-chain.** In one transaction, the contract fills the lowest interest rates first, rejects any offer above the borrower's hidden maximum interest rate, and stops once the hidden target loan size is reached.
+4. **Borrower repays and anyone verifies.** When the borrower repays principal plus interest, the contract checks exact payment privately and publishes a single public flag (`Repaid: Yes`) without revealing dollar amounts.
 
-## Why FHE instead of ZK alone
+## Privacy boundary
 
-A zero-knowledge proof lets one party prove a fact about their own private data, but it cannot sort and match hidden numbers submitted by multiple independent parties. In corporate lending, the borrower hides their target size and rate cap while each lender hides their dollar offer from other lenders.
+Wallet addresses, transaction times, loan duration, and the 5 interest rate options are public on BNB Chain. All dollar amounts and the borrower's maximum interest rate remain encrypted on-chain.
 
-ClearBook runs this multi-party matching directly on BNB Chain with `@fhevm/solidity@0.14.9` and `@openzeppelin/confidential-contracts@0.5.3` (ERC-7984):
+| Information | Visibility | Who can see the real values |
+| :--- | :--- | :--- |
+| Borrower target loan size and maximum interest rate | Private | Borrower, and any auditor given access via **Share with auditor** |
+| Lender offer, accepted, refund, and interest amounts | Private | Submitting lender, and any auditor given access via **Share with auditor** |
+| Total borrowed and total interest owed | Private | Borrower, and any auditor given access via **Share with auditor** |
+| 5 interest rate options and loan duration | Public | Everyone |
+| Loan repaid status (`repaidFlag`) | Public 1-bit flag | Everyone after repayment |
+
+## Technical verification
+
+ClearBook runs multi-party matching on BNB Chain with Zama Fully Homomorphic Encryption (`@fhevm/solidity@0.14.9`) and `@openzeppelin/confidential-contracts@0.5.3` (ERC-7984). A zero-knowledge proof alone lets one party prove a statement about its own data, but it cannot sort and match hidden dollar offers from multiple independent lenders against a hidden borrower cap. With FHE, `ClearBook.sol` executes that allocation directly on encrypted integers in a single synchronous transaction.
 
 ```mermaid
 flowchart LR
     Borrower["Borrower"] -->|"Open loan, match offers, withdraw, repay"| CB["ClearBook.sol on BSC Testnet (97)"]
-    Lender["Lenders (up to 8 offers)"] -->|"Approve, submit offer, claim refund/payout"| CB
+    Lender["Lenders (up to 8 offers)"] -->|"Approve, submit offer, claim refund or payout"| CB
     CB <-->|"Private cUSDC transfers"| Token["cUSDCMock (ERC-7984)"]
-    CB <-->|"Encrypted matching & repayment check"| Zama["Zama Coprocessor & Relayer"]
-    Borrower -.->|"Share read-only access"| Auditor["Auditor"]
-    Lender -.->|"Share read-only access"| Auditor
+    CB <-->|"Encrypted matching and repayment check"| Zama["Zama Coprocessor and Relayer"]
+    Borrower -.->|"Share with auditor"| Auditor["Auditor"]
+    Lender -.->|"Share with auditor"| Auditor
 ```
 
-## Privacy boundary
-
-Wallet addresses, transaction times, loan duration, and the 5 interest rate options are public on BNB Chain. All dollar amounts and the borrower's rate cap remain encrypted on-chain:
-
-| Information | Visibility | Who can see real values |
-| :--- | :--- | :--- |
-| Borrower target loan size & max rate | Private (`euint64`, `euint16`) | Borrower, plus shared auditor |
-| Lender offer, accepted, refund, and interest amounts | Private (`euint64`) | Submitting lender, plus shared auditor |
-| Total borrowed & total interest owed | Private (`euint64`) | Borrower, plus shared auditor |
-| 5 interest rate options & loan duration | Public | Everyone |
-| Loan repaid status (`repaidFlag`) | Public 1-bit flag (`ebool`) | Everyone after repayment |
-
-## Live BSC Testnet deployment (Chain ID `97`)
+### Live BSC Testnet deployment (Chain ID `97`)
 
 | Contract | Address | Notes |
 | :--- | :--- | :--- |
-| `ClearBook` | [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF) | Deploy tx [`0x30dc880cec...`](https://testnet.bscscan.com/tx/0x30dc880cecc66af8a1a7bfd31eeda71e72bfd1f99bcac672fb8d61cb302e55ec), Sourcify `exact_match` (`64240603`) |
-| `cUSDCMock` (ERC-7984) | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) | Private 6-decimal wrapper token |
-| `USDCMock` (ERC-20) | [`0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc`](https://testnet.bscscan.com/address/0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc) | Testnet ERC-20 with public `mint` |
+| `ClearBook` | [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF) | Deploy tx [`0x30dc880cec...`](https://testnet.bscscan.com/tx/0x30dc880cecc66af8a1a7bfd31eeda71e72bfd1f99bcac672fb8d61cb302e55ec), block `151292527`, Sourcify `exact_match` (`64240603`) |
+| `cUSDCMock` (ERC-7984) | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) | Private 6-decimal ERC-7984 wrapper token (`ERC1967Proxy`) |
+| `USDCMock` (ERC-20) | [`0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc`](https://testnet.bscscan.com/address/0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc) | Testnet ERC-20 with public `mint(address,uint256)` |
 
-Full on-chain transaction records (both the seeded Facility #1 lifecycle and the live browser E2E Facility #4 lifecycle) are listed in [`docs/PROOF.md`](docs/PROOF.md) and [`contracts/deployments/bscTestnet-e2e.json`](contracts/deployments/bscTestnet-e2e.json).
+Deployer address: `0xc5709A4ac77Da3C3531DcdCfB6fD6C84DC93b5B6`.
 
-## Verified technical limits
+Two live end-to-end transaction records are available on `/proof` and in the repository:
 
-All figures come from the Hardhat fhEVM test suite (`npx hardhat test`, **21 passing**, exit `0`):
+- **Loan #1 (Meridian Treasury 30D Settlement Proof):** Seeded CLI lifecycle of 12 transactions recorded in [`docs/PROOF.md`](docs/PROOF.md) and [`contracts/deployments/bscTestnet-e2e.json`](contracts/deployments/bscTestnet-e2e.json). Public repayment handle `repaidFlag` is `0x08667d4a40f1f1ae4294699f489619b8487560878dff00000000000000610000`, which decrypts to `true` via the Zama Testnet Relayer.
+- **Loan #4 (Live browser E2E proof):** 12 transactions executed directly through the production web app on BSC Testnet, covering mint, approve, wrap, loan creation (`$5,000` target, `9.0%` max rate), two offers (`$8,000` at `7.5%` and `$2,000` at `10.5%`), matching, refund (`$3,000`), borrower withdrawal (`$5,000`), exact repayment (`5,030.821917`), payout claim, and auditor access grant. All 12 hashes are listed in [`web/src/lib/proofData.ts`](web/src/lib/proofData.ts).
 
-| Metric | Measured | Protocol ceiling |
+### Protocol limits and test results
+
+The Hardhat fhEVM test suite passes **21 tests** (`npx hardhat test`, exit `0`). The measurements below come from that suite and the compiled contract artifact.
+
+| Metric | Measured value | Protocol limit |
 | :--- | ---: | ---: |
 | Worst-case `clearBook` global HCU (8 offers across 5 rates) | `13,029,192` | `20,000,000` |
 | Worst-case `clearBook` sequential HCU depth | `4,590,032` | `5,000,000` |
+| `clearBook` global HCU (8 maxed `$10M` offers, 1 rate) | `7,729,064` | `20,000,000` |
 | `ClearBook` runtime bytecode size | `12,627` bytes | `24,576` bytes |
-| Max loan size / max single offer / max rate / max duration | `$25M` / `$10M` / `20%` / `365d` | Guaranteed safe inside `uint64` |
+| Max loan size | `$25,000,000` | Fits safely in `uint64` |
+| Max single offer | `$10,000,000` | Fits safely in `uint64` |
+| Max interest rate | `20.0%` (`2000` bps) | Fits safely in `uint64` |
+| Max loan duration | `365` days | Fits safely in `uint64` |
+| Max offers per loan | `8` offers | Fixed bound for synchronous HCU |
 
-Moving from BSC Testnet (`97`) to BSC Mainnet (`56`) requires zero Solidity changes: `ClearBook.sol` inherits `ZamaBscConfig` and accepts the canonical `cUSDT` ERC-7984 token address at deployment.
+Moving from BSC Testnet (`97`) to BSC Mainnet (`56`) requires zero Solidity changes. `ClearBook.sol` accepts the mainnet ERC-7984 `cUSDT` token address at deployment, and the test faucet UI stays gated to Chain ID `97`.
+
+## Limits and known gaps
+
+- **8-offer cap per loan.** To keep `clearBook` within Zama's `5,000,000` sequential HCU depth ceiling in one transaction, each loan accepts at most 8 offers across 5 interest rate options.
+- **Public metadata remains visible.** Wallet addresses, timestamps, loan duration, and the 5 interest rate options are public on BSC Testnet. Only dollar amounts and the borrower's maximum interest rate are encrypted.
+- **Sequential HCU headroom is tight.** Worst-case `clearBook` depth uses `4,590,032` of `5,000,000` (`91.8%`), leaving limited margin for extra per-offer logic without splitting matching into multiple transactions.
+- **Testnet only.** All live deployments use `USDCMock` and `cUSDCMock` on BSC Testnet (`97`). No mainnet deployment or external smart contract security audit has been completed.
+- **Doc note.** [`docs/PROOF.md`](docs/PROOF.md) preserves the initial BSC Testnet deployment log (which recorded `10 passing` tests at that checkpoint). The current suite runs `21` passing Hardhat tests.
 
 ## Local development
 
-Prerequisites: Node.js 22+ and npm.
+Prerequisites are Node.js 22 or newer and npm.
 
 ```bash
 # Smart contracts
@@ -111,9 +127,9 @@ npm run dev
 
 ## Repository layout
 
-- `contracts/`: Hardhat project with `ClearBook.sol`, test suites (`21` tests), deployment scripts, and `deployments/bscTestnet-e2e.json`.
-- `web/`: Next.js App Router frontend (`/` Overview, `/desk` Lending Desk, `/proof` Privacy Proof).
-- `docs/PROOF.md`: Live BSC Testnet transaction receipts and verification proof.
+- `contracts/`: Hardhat project containing `ClearBook.sol`, 21 fhEVM tests, deployment scripts, and `deployments/bscTestnet-e2e.json`.
+- `web/`: Next.js App Router frontend with routes `/` (overview), `/desk` (Lending Desk), and `/proof` (60-Second Judge Check and transaction proofs).
+- `docs/PROOF.md`: Live BSC Testnet deployment addresses, Loan #1 transaction hashes, and gas measurements.
 
 ## License
 
