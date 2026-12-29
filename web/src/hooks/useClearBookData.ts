@@ -17,6 +17,7 @@ import {
   TOKEN_DECIMALS,
   ZERO_HANDLE,
 } from "@/lib/proofData";
+import { parseFheBool } from "@/lib/utils";
 import type {
   FacilityState,
   FacilitySummary,
@@ -99,13 +100,18 @@ export function useClearBookData(
     Record<number, boolean | null>
   >({});
   const autoCheckedHandlesRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(
     undefined
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     setMounted(true);
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   // Reset decrypted balance when wallet changes or disconnects.
@@ -308,7 +314,6 @@ export function useClearBookData(
       autoCheckedHandlesRef.current.add(f.repaidFlagHandle as string);
     }
 
-    let cancelled = false;
     void Promise.allSettled(
       pending.map(async (f) => {
         const handle = f.repaidFlagHandle as `0x${string}`;
@@ -316,13 +321,7 @@ export function useClearBookData(
           const clear = await sdk.decryption.decryptPublicValues([handle], {
             proof: false,
           });
-          const raw = clear[handle];
-          const isRepaid =
-            raw === true ||
-            raw === 1n ||
-            raw === 1 ||
-            raw === "1" ||
-            raw === "true";
+          const isRepaid = parseFheBool(clear[handle]);
           return { id: f.id, handle, isRepaid };
         } catch {
           autoCheckedHandlesRef.current.delete(handle);
@@ -330,7 +329,7 @@ export function useClearBookData(
         }
       })
     ).then((results) => {
-      if (cancelled) return;
+      if (!mountedRef.current) return;
       const updates: Record<number, boolean> = {};
       for (const entry of results) {
         if (entry.status === "fulfilled" && entry.value) {
@@ -341,10 +340,6 @@ export function useClearBookData(
         setPublicRepaidMap((prev) => ({ ...prev, ...updates }));
       }
     });
-
-    return () => {
-      cancelled = true;
-    };
   }, [sdk, facilities]);
 
   const displayedFacilities = useMemo(() => {

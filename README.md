@@ -4,7 +4,7 @@ ClearBook is a private corporate lending platform on BNB Chain, built for the BN
 
 A borrower can raise a fixed-term loan without revealing how much money it wants or the highest interest rate it will pay. Lenders submit private dollar offers at public interest rates so competitors cannot copy or undercut those offers. The contract matches offers automatically on-chain, and anyone can verify whether a loan was repaid without seeing the dollar totals.
 
-- **Live app:** [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) (routes `/`, `/desk`, and `/proof`)
+- **Live app:** [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) (routes `/`, `/desk`, `/borrow`, and `/proof`)
 - **Verified smart contract (Sourcify):** [`exact_match` on BSC Testnet](https://repo.sourcify.dev/97/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF) (match ID `64240603`)
 - **Block explorer (BscScan Testnet):** [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF)
 
@@ -31,7 +31,7 @@ Open [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) and choose e
 3. Select **Atlas Logistics 90D Senior Facility** (Loan #0), pick an interest rate such as `7.5%`, enter an offer amount, and click **Submit private offer**.
 4. Scroll to **My offers** and click **Reveal my numbers**. Sign the gasless wallet message to view your private dollar figures locally.
 5. Click **Share with auditor** on any row to grant read-only access to an auditor wallet address.
-6. Expand **Borrower controls** and select **Create new loan** if you want to open a loan, match offers, withdraw funds, and repay the loan end to end.
+6. Open **Borrow** ([`/borrow`](https://clearbook-bice.vercel.app/borrow)) in the top bar and select **Create new loan** if you want to open a loan, match offers, withdraw funds, and repay the loan end to end.
 
 ## How a loan works
 

@@ -55,3 +55,9 @@ export function getBscScanUrl(
   const host = chainId === 56 ? "bscscan.com" : "testnet.bscscan.com";
   return `https://${host}/${type}/${value}`;
 }
+
+export function parseFheBool(raw: unknown): boolean {
+  return (
+    raw === true || raw === 1n || raw === 1 || raw === "1" || raw === "true"
+  );
+}

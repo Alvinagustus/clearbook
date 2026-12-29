@@ -19,6 +19,7 @@ import {
 import { CLEARBOOK_ABI } from "@/lib/contracts/ClearBook.abi";
 import { ERC20_MOCK_ABI, ERC7984_ABI } from "@/lib/contracts/tokenAbis";
 import { TOKEN_DECIMALS, ZERO_HANDLE } from "@/lib/proofData";
+import { parseFheBool } from "@/lib/utils";
 import { useClearBookFhe } from "@/components/Providers";
 import type {
   ExecutionRailStep,
@@ -870,12 +871,7 @@ export function useClearBookActions({
             filledUsd: Number(formatUnits(fillRaw, TOKEN_DECIMALS)),
             refundUsd: Number(formatUnits(refRaw, TOKEN_DECIMALS)),
             couponUsd: Number(formatUnits(couponRaw, TOKEN_DECIMALS)),
-            repaymentClaimed:
-              claimedVal === true ||
-              claimedVal === 1n ||
-              claimedVal === 1 ||
-              claimedVal === "1" ||
-              claimedVal === "true",
+            repaymentClaimed: parseFheBool(claimedVal),
           };
         }
 
@@ -961,7 +957,7 @@ export function useClearBookActions({
           { proof: false }
         );
         const raw = clear[repaidFlagHandle as `0x${string}`];
-        const boolVal = raw === true || raw === 1n || raw === "true" || raw === "1";
+        const boolVal = parseFheBool(raw);
         setPublicRepaid(facilityId, boolVal);
         onNotice(
           boolVal
