@@ -154,11 +154,35 @@ export function useClearBookActions({
   const waitReceipt = useCallback(
     async (hash: Hash) => {
       if (!publicClient) return;
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
-      if (receipt.status === "reverted") {
-        throw new Error(`Transaction reverted on-chain (${hash.slice(0, 10)}...).`);
+      try {
+        const receipt = await publicClient.waitForTransactionReceipt({
+          hash,
+          pollingInterval: 2_000,
+          timeout: 45_000,
+        });
+        if (receipt.status === "reverted") {
+          throw new Error(
+            `Transaction reverted on-chain (${hash.slice(0, 10)}...).`
+          );
+        }
+        return receipt;
+      } catch (err) {
+        // Fallback single check in case the RPC polling timed out right as it confirmed.
+        try {
+          const direct = await publicClient.getTransactionReceipt({ hash });
+          if (direct) {
+            if (direct.status === "reverted") {
+              throw new Error(
+                `Transaction reverted on-chain (${hash.slice(0, 10)}...).`
+              );
+            }
+            return direct;
+          }
+        } catch {
+          // Ignore fallback error and surface original error below.
+        }
+        throw err;
       }
-      return receipt;
     },
     [publicClient]
   );
@@ -236,14 +260,15 @@ export function useClearBookActions({
       });
       if (isOp) return;
 
-      const until = Math.floor(Date.now() / 1000) + 3600;
-      setActiveStepLabel("Approve ClearBook as ERC-7984 operator...");
+      const until = Math.floor(Date.now() / 1000) + 86_400;
+      setActiveStepLabel("Approve lending desk in wallet...");
       const hash = await writeContractAsync({
         address: CUSDC_ADDRESS,
         abi: ERC7984_ABI,
         functionName: "setOperator",
         args: [CLEARBOOK_ADDRESS, until],
       });
+      setActiveStepLabel("Confirming approval on BNB Chain...");
       await waitReceipt(hash);
       return hash;
     },
@@ -255,17 +280,18 @@ export function useClearBookActions({
     setRailStatuses({ operator: "active", encrypt: "idle", submit: "idle" });
     try {
       const user = requireWalletOnTestnet();
-      const until = Math.floor(Date.now() / 1000) + 3600;
-      setActiveStepLabel("Approving ClearBook operator...");
+      const until = Math.floor(Date.now() / 1000) + 86_400;
+      setActiveStepLabel("Approve lending desk in wallet...");
       const hash = await writeContractAsync({
         address: CUSDC_ADDRESS,
         abi: ERC7984_ABI,
         functionName: "setOperator",
         args: [CLEARBOOK_ADDRESS, until],
       });
+      setActiveStepLabel("Confirming approval on BNB Chain...");
       await waitReceipt(hash);
       setRailStatuses({ operator: "done", encrypt: "active", submit: "idle" });
-      onNotice("ClearBook approved as ERC-7984 operator for 1 hour.", hash);
+      onNotice("Lending desk approved for 24 hours.", hash);
       await refetch();
     } catch (err) {
       setRailStatuses({ operator: "error", encrypt: "idle", submit: "idle" });
@@ -582,14 +608,14 @@ export function useClearBookActions({
 
         await ensureOperator(user);
 
-        setActiveStepLabel("Encrypting repayment amount...");
+        setActiveStepLabel("Hiding repayment amount...");
         const encrypted = await activeSdk.encrypt({
           values: [{ type: "euint64", value: amountUnits }],
           contractAddress: CLEARBOOK_ADDRESS,
           userAddress: user,
         });
 
-        setActiveStepLabel("Submitting confidential repayment...");
+        setActiveStepLabel("Confirm repayment in wallet...");
         const hash = await writeContractAsync({
           address: CLEARBOOK_ADDRESS,
           abi: CLEARBOOK_ABI,
@@ -600,9 +626,10 @@ export function useClearBookActions({
             encrypted.inputProof,
           ],
         });
+        setActiveStepLabel("Confirming repayment on BNB Chain...");
         await waitReceipt(hash);
         onNotice(
-          `Submitted encrypted repayment for Facility #${facilityId}. Verify 1-bit solvency flag.`,
+          `Repayment submitted for Loan #${facilityId}. Click Verify repayment to confirm.`,
           hash
         );
         await refetch();

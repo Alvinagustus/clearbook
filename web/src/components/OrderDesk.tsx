@@ -179,10 +179,10 @@ export function OrderDesk({
 
   const primaryLabel = !wallet.connected
     ? "Connect wallet"
-    : txPending
-      ? activeStepLabel || "Submitting offer..."
-      : !isOpen
-        ? "Loan closed"
+    : !isOpen
+      ? "Loan closed"
+      : txPending
+        ? activeStepLabel || "Submitting offer..."
         : facility.ticketCount >= facility.maxTickets
           ? "Loan full"
           : !wallet.operatorApproved
@@ -526,7 +526,7 @@ export function OrderDesk({
                   }
                   className="press-btn hover-surface inline-flex h-9 items-center justify-center rounded-md border border-border-strong bg-bg-surface px-4 text-xs font-semibold text-ink-primary disabled:opacity-50"
                 >
-                  Repay loan
+                  {txPending && activeStepLabel ? activeStepLabel : "Repay loan"}
                 </button>
               </div>
             ) : null}
