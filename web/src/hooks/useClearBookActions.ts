@@ -90,6 +90,73 @@ export interface DecryptedIssuerTotals {
   totalRepaymentOwedRaw: bigint;
 }
 
+export interface AuditedFacilityValues {
+  targetPrincipalUsd: number | null;
+  maxRatePct: number | null;
+  raisedUsd: number | null;
+  interestUsd: number | null;
+  repaymentUsd: number | null;
+}
+
+export interface AuditedTicketValues {
+  lender: `0x${string}`;
+  tierIndex: number;
+  committedUsd: number | null;
+  filledUsd: number | null;
+  refundedUsd: number | null;
+  repaymentClaimed: boolean | null;
+}
+
+const FACILITY_AUDITOR_DENIED_MESSAGE =
+  "This wallet does not have auditor access for this loan. Ask the borrower to click Share with auditor first.";
+const TICKET_AUDITOR_DENIED_MESSAGE =
+  "This wallet does not have auditor access for this offer. Ask the lender to click Share with auditor first.";
+
+function collectUniqueClearBookInputs(
+  handles: readonly (string | undefined)[]
+): { encryptedValue: `0x${string}`; contractAddress: `0x${string}` }[] {
+  const seen = new Set<string>();
+  const inputs: {
+    encryptedValue: `0x${string}`;
+    contractAddress: `0x${string}`;
+  }[] = [];
+  for (const handle of handles) {
+    if (!handle || handle === ZERO_HANDLE || seen.has(handle)) continue;
+    seen.add(handle);
+    inputs.push({
+      encryptedValue: handle as `0x${string}`,
+      contractAddress: CLEARBOOK_ADDRESS,
+    });
+  }
+  return inputs;
+}
+
+function decodeClearUsd(
+  results: Record<`0x${string}`, unknown>,
+  handle: string | undefined
+): number | null {
+  if (!handle || handle === ZERO_HANDLE) return null;
+  const raw = results[handle as `0x${string}`];
+  if (raw === undefined) return null;
+  return Number(
+    formatUnits(BigInt(raw as bigint | string | number), TOKEN_DECIMALS)
+  );
+}
+
+function isAuditAccessDeniedError(err: unknown): boolean {
+  if (err && typeof err === "object") {
+    const name = (err as { name?: unknown }).name;
+    const code = (err as { code?: unknown }).code;
+    if (name === "NotEntitledError" || code === "NOT_ENTITLED") {
+      return true;
+    }
+  }
+  const raw = err instanceof Error ? err.message : String(err);
+  return /not entitled|not authorized|unauthorized|forbidden|persistallowed|acl permission|lack(?:s)? acl|is not allowed|403/i.test(
+    raw
+  );
+}
+
 export interface CreateFacilityInput {
   name: string;
   tierRatesBps: readonly [number, number, number, number, number];
@@ -941,6 +1008,161 @@ export function useClearBookActions({
     [requireWalletOnTestnet, requireSdk, onNotice]
   );
 
+  const decryptAsFacilityAuditor = useCallback(
+    async (facility: FacilitySummary): Promise<AuditedFacilityValues> => {
+      try {
+        requireWalletOnTestnet();
+        const activeSdk = requireSdk();
+        if (!publicClient) {
+          throw new Error("Network client is unavailable. Try again.");
+        }
+
+        const handles = await publicClient.readContract({
+          address: CLEARBOOK_ADDRESS,
+          abi: CLEARBOOK_ABI,
+          functionName: "getFacilityHandles",
+          args: [BigInt(facility.id)],
+        });
+
+        const isCleared =
+          facility.state !== "OPEN" && facility.state !== "CANCELLED";
+
+        const inputs = collectUniqueClearBookInputs(
+          isCleared
+            ? [
+                handles.targetPrincipal,
+                handles.maxRateBps,
+                handles.totalRaised,
+                handles.totalInterestOwed,
+                handles.totalRepaymentOwed,
+              ]
+            : [handles.targetPrincipal, handles.maxRateBps]
+        );
+
+        if (inputs.length === 0) {
+          return {
+            targetPrincipalUsd: null,
+            maxRatePct: null,
+            raisedUsd: null,
+            interestUsd: null,
+            repaymentUsd: null,
+          };
+        }
+
+        const results = await activeSdk.decryption.decryptValues(inputs);
+        const maxRateRaw =
+          handles.maxRateBps && handles.maxRateBps !== ZERO_HANDLE
+            ? results[handles.maxRateBps as `0x${string}`]
+            : undefined;
+
+        return {
+          targetPrincipalUsd: decodeClearUsd(results, handles.targetPrincipal),
+          maxRatePct:
+            maxRateRaw !== undefined
+              ? Number(BigInt(maxRateRaw as bigint | string | number)) / 100
+              : null,
+          raisedUsd: isCleared
+            ? decodeClearUsd(results, handles.totalRaised)
+            : null,
+          interestUsd: isCleared
+            ? decodeClearUsd(results, handles.totalInterestOwed)
+            : null,
+          repaymentUsd: isCleared
+            ? decodeClearUsd(results, handles.totalRepaymentOwed)
+            : null,
+        };
+      } catch (err) {
+        if (isAuditAccessDeniedError(err)) {
+          throw new Error(FACILITY_AUDITOR_DENIED_MESSAGE);
+        }
+        throw new Error(formatWeb3Error(err));
+      }
+    },
+    [requireWalletOnTestnet, requireSdk, publicClient]
+  );
+
+  const decryptAsTicketAuditor = useCallback(
+    async (
+      facilityId: number,
+      ticketId: number,
+      isCleared: boolean
+    ): Promise<AuditedTicketValues> => {
+      try {
+        requireWalletOnTestnet();
+        const activeSdk = requireSdk();
+        if (!publicClient) {
+          throw new Error("Network client is unavailable. Try again.");
+        }
+
+        const [ticketView, ticketHandles] = await Promise.all([
+          publicClient.readContract({
+            address: CLEARBOOK_ADDRESS,
+            abi: CLEARBOOK_ABI,
+            functionName: "getTicket",
+            args: [BigInt(facilityId), ticketId],
+          }),
+          publicClient.readContract({
+            address: CLEARBOOK_ADDRESS,
+            abi: CLEARBOOK_ABI,
+            functionName: "getTicketHandles",
+            args: [BigInt(facilityId), ticketId],
+          }),
+        ]);
+
+        const inputs = collectUniqueClearBookInputs(
+          isCleared
+            ? [
+                ticketHandles.committed,
+                ticketHandles.filled,
+                ticketHandles.refunded,
+                ticketHandles.repaymentClaimed,
+              ]
+            : [ticketHandles.committed]
+        );
+
+        if (inputs.length === 0) {
+          return {
+            lender: ticketView.lender,
+            tierIndex: Number(ticketView.tierIndex),
+            committedUsd: null,
+            filledUsd: null,
+            refundedUsd: null,
+            repaymentClaimed: null,
+          };
+        }
+
+        const results = await activeSdk.decryption.decryptValues(inputs);
+        const claimedHandle = ticketHandles.repaymentClaimed;
+        const repaymentClaimed =
+          isCleared &&
+          claimedHandle &&
+          claimedHandle !== ZERO_HANDLE &&
+          results[claimedHandle as `0x${string}`] !== undefined
+            ? parseFheBool(results[claimedHandle as `0x${string}`])
+            : null;
+
+        return {
+          lender: ticketView.lender,
+          tierIndex: Number(ticketView.tierIndex),
+          committedUsd: decodeClearUsd(results, ticketHandles.committed),
+          filledUsd: isCleared
+            ? decodeClearUsd(results, ticketHandles.filled)
+            : null,
+          refundedUsd: isCleared
+            ? decodeClearUsd(results, ticketHandles.refunded)
+            : null,
+          repaymentClaimed,
+        };
+      } catch (err) {
+        if (isAuditAccessDeniedError(err)) {
+          throw new Error(TICKET_AUDITOR_DENIED_MESSAGE);
+        }
+        throw new Error(formatWeb3Error(err));
+      }
+    },
+    [requireWalletOnTestnet, requireSdk, publicClient]
+  );
+
   const verifyPublicSolvency = useCallback(
     async (
       facilityId: number,
@@ -996,6 +1218,8 @@ export function useClearBookActions({
     grantAuditAccess,
     decryptMyPositions,
     decryptIssuerTotals,
+    decryptAsFacilityAuditor,
+    decryptAsTicketAuditor,
     verifyPublicSolvency,
   };
 }

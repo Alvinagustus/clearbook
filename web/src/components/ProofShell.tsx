@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import type { Hash } from "viem";
+import { AuditorInspectionPanel } from "@/components/AuditorInspectionPanel";
 import { ConnectWalletModal } from "@/components/ConnectWalletModal";
 import { Header } from "@/components/Header";
 import { LiveJudgeWalkthrough } from "@/components/LiveJudgeWalkthrough";
@@ -326,6 +327,17 @@ export function ProofShell() {
               </tbody>
             </table>
           </div>
+
+          {activeView === "auditor" ? (
+            <AuditorInspectionPanel
+              facilities={facilities}
+              wallet={wallet}
+              decryptAsFacilityAuditor={actions.decryptAsFacilityAuditor}
+              decryptAsTicketAuditor={actions.decryptAsTicketAuditor}
+              onConnectWallet={() => setActiveModal("wallet")}
+              onSwitchToTestnet={() => void actions.switchToTestnet()}
+            />
+          ) : null}
         </section>
 
         {/* 3. Completed Loan Proof */}

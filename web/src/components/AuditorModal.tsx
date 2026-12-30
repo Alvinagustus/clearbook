@@ -89,6 +89,11 @@ export function AuditorModal({
               Gives this auditor read-only access to view your private numbers
               for this loan only. Other loans and offers stay private.
             </p>
+            <p className="mt-2 text-xs leading-relaxed">
+              If you share access before offers are matched or repaid, share
+              once more afterward so the auditor can view the updated settlement
+              numbers.
+            </p>
           </div>
 
           <div>
