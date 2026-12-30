@@ -1,22 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Crimson_Pro, Commissioner, Source_Code_Pro } from "next/font/google";
+import {
+  Wix_Madefor_Display,
+  Instrument_Sans,
+  Spline_Sans_Mono,
+} from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const crimsonPro = Crimson_Pro({
+const wixMadeforDisplay = Wix_Madefor_Display({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-serif",
   display: "swap",
 });
 
-const commissioner = Commissioner({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const sourceCodePro = Source_Code_Pro({
+const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-mono",
@@ -60,7 +65,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${crimsonPro.variable} ${commissioner.variable} ${sourceCodePro.variable}`}
+      className={`${wixMadeforDisplay.variable} ${instrumentSans.variable} ${splineSansMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
