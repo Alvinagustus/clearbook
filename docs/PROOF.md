@@ -37,6 +37,16 @@
 - **1-Bit Public Solvency Proof (`repaidFlag` handle)**: `0x08667d4a40f1f1ae4294699f489619b8487560878dff00000000000000610000`
 - **Live Zama Relayer `decryptPublicValues` result**: `true`
 
+## Live Selective Disclosure Proof (2-Wallet Auditor E2E)
+
+Verified on BSC Testnet (`97`) with a separate auditor wallet (`0xF3ede64C30661ac8e401eE6AB9A90D71a3336281`) using [`/proof?view=auditor`](https://clearbook-bice.vercel.app/proof?view=auditor):
+
+- **Grant call:** `grantFacilityAuditAccess(0, 0xF3ede64C30661ac8e401eE6AB9A90D71a3336281)`
+- **Tx hash:** [`0xa989409114e97a0818d4a059d95bd15446e6637ea1594f05565434017508feae`](https://testnet.bscscan.com/tx/0xa989409114e97a0818d4a059d95bd15446e6637ea1594f05565434017508feae) (block `151447252`)
+- **Before grant:** The unauthorized auditor wallet was rejected by Zama ACL when attempting to decrypt Loan #0.
+- **After grant:** The auditor wallet decrypted Loan #0 private figures directly in the browser via EIP-712 and the Zama Relayer.
+- **Scope isolation:** Loan #1 remained denied by Zama Relayer ACL for the same auditor wallet.
+
 ## Local fhEVM HCU & Test Summary
 
 - `npx hardhat test`: `21 passing` (`exit 0`) across the 4 Hardhat fhEVM test files
