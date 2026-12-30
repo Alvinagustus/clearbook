@@ -39,7 +39,7 @@
 
 ## Local fhEVM HCU & Test Summary
 
-- `npx hardhat test`: `10 passing (5s)` (`exit 0`)
+- `npx hardhat test`: `21 passing` (`exit 0`) across the 4 Hardhat fhEVM test files
 - `clearBook` (8 maxed tickets, 1 tier, `$25M` cap, `20%`, `365D`): `globalHCU = 7,729,064`, `maxHCUDepth = 4,590,032`
 - `clearBook` (8 tickets across all 5 tiers): `globalHCU = 13,029,192`, `maxHCUDepth = 4,590,032`
 - Limits: global `< 20,000,000`, sequential depth `< 5,000,000`

@@ -94,9 +94,64 @@ export function Header({
         <div className="flex min-w-0 items-center gap-8">
           <Link
             href="/"
-            className="shrink-0 font-serif text-[1.375rem] font-semibold tracking-[-0.02em] text-ink-primary no-underline"
+            className="inline-flex shrink-0 items-center gap-2.5 font-serif text-[1.375rem] font-semibold tracking-[-0.02em] text-ink-primary no-underline"
           >
-            ClearBook
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 32 32"
+              fill="none"
+              className="h-7 w-7 shrink-0"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="7" fill="#0B0E14" />
+              <g transform="translate(4, 4)" fill="none">
+                <rect
+                  x="2.5"
+                  y="3.5"
+                  width="19"
+                  height="17"
+                  rx="2.5"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                <line
+                  x1="9"
+                  y1="3.5"
+                  x2="9"
+                  y2="20.5"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                <line
+                  x1="12.5"
+                  y1="8.5"
+                  x2="18"
+                  y2="8.5"
+                  stroke="#F0B90B"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="12.5"
+                  y1="12"
+                  x2="18"
+                  y2="12"
+                  stroke="#F0B90B"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="12.5"
+                  y1="15.5"
+                  x2="16"
+                  y2="15.5"
+                  stroke="#F0B90B"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </g>
+            </svg>
+            <span>ClearBook</span>
           </Link>
 
           <nav

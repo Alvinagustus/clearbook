@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="ClearBook logo" width="48" height="48" />
+
 # ClearBook
 
 ClearBook is a private corporate lending platform on BNB Chain, built for the BNB Privacy Hackathon (Zama Track: Confidential Onchain Finance).
@@ -119,6 +121,8 @@ Moving from BSC Testnet (`97`) to BSC Mainnet (`56`) requires zero Solidity chan
 - **No third-party security audit.** `ClearBook.sol` has passed 21 automated Hardhat fhEVM tests and live BSC Testnet end-to-end runs, but has not undergone an independent external smart contract security audit. Do not deposit mainnet funds before a formal audit.
 - **No on-chain KYC or AML gating.** Participation is currently permissionless on BSC Testnet. Production institutional deployment requires wallet allowlisting or compliance credentials (for example, EAS or BABT attestations) before opening or funding loans.
 - **8-offer cap per loan.** Each loan accepts at most 8 offers across 5 interest rate options so matching completes synchronously in one transaction within Zama's `5,000,000` sequential HCU depth ceiling (`4,590,032` measured, `91.8%`). Supporting larger lender syndicates requires multi-transaction batched matching.
+- **Auditor access refresh after state transitions.** `grantFacilityAuditAccess` and `grantTicketAuditAccess` grant FHE ACL permission on the ciphertext handles stored at the time of the call. If you add an auditor before matching (`clearBook`) or repayment (`repayFacility`), call the grant function again after those transitions to expose the newly created handles.
+- **Per-tier versus per-ticket interest rounding.** `clearBook` floors accrued interest per interest rate tier, while `claimRepayment` floors per lender offer. Flooring keeps the contract solvent (never underpaid) and leaves at most `0.000007 cUSDC` (7 micro-USDC) of dust per loan.
 - **Off-chain credit underwriting and default recourse.** ClearBook enforces private settlement and publishes a 1-bit `Repaid` flag on-chain, but borrower credit scoring, legal loan agreements, and off-chain collateral recovery remain outside the smart contract.
 - **Public chain metadata.** Wallet addresses, timestamps, loan duration, and the 5 interest rate options are public on BNB Chain. Only dollar amounts and the borrower's maximum interest rate are encrypted.
 - **Testnet only.** All live deployments use `USDCMock` and `cUSDCMock` on BSC Testnet (`97`). No mainnet deployment is live.
@@ -146,6 +150,7 @@ npm run dev
 - `contracts/`: Hardhat project containing `ClearBook.sol`, 21 fhEVM tests, deployment scripts, and `deployments/bscTestnet-e2e.json`.
 - `web/`: Next.js App Router frontend with routes `/` (Overview), `/desk` (Lend), `/borrow` (Borrow), and `/proof` (Privacy Proof).
 - `docs/PROOF.md`: Live BSC Testnet deployment addresses, Loan #1 transaction hashes, and gas measurements.
+- `docs/logo.svg`: ClearBook brand mark displayed at the top of this README.
 - `docs/screenshots/`: App screenshots displayed in this README.
 
 ## License
