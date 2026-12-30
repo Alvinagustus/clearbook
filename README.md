@@ -5,8 +5,23 @@ ClearBook is a private corporate lending platform on BNB Chain, built for the BN
 A borrower can raise a fixed-term loan without revealing how much money it wants or the highest interest rate it will pay. Lenders submit private dollar offers at public interest rates so competitors cannot copy or undercut those offers. The contract matches offers automatically on-chain, and anyone can verify whether a loan was repaid without seeing the dollar totals.
 
 - **Live app:** [clearbook-bice.vercel.app](https://clearbook-bice.vercel.app) (routes `/`, `/desk`, `/borrow`, and `/proof`)
+- **Demo video (2 min):** [Watch on YouTube](https://youtu.be/fCUT6QDhUpY)
 - **Verified smart contract (Sourcify):** [`exact_match` on BSC Testnet](https://repo.sourcify.dev/97/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF) (match ID `64240603`)
 - **Block explorer (BscScan Testnet):** [`0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF`](https://testnet.bscscan.com/address/0xaE7Af130cB8559b8EE6FE779a54EA6F46Ea79FBF)
+
+## Screenshots
+
+Watch the [2m 10s demo video on YouTube](https://youtu.be/fCUT6QDhUpY) or browse the four main routes below.
+
+| Overview (`/`) | Lending Desk (`/desk`) |
+| :---: | :---: |
+| ![ClearBook Overview showing the 60-Second Judge Check and Lending Desk entry paths](docs/screenshots/overview.png) | ![ClearBook Lending Desk with loan list and encrypted cUSDC offer submission form](docs/screenshots/lend-desk.png) |
+| Two entry paths: **60-Second Judge Check** (no wallet needed) and **Try the Lending Desk**. | Open and repaid corporate loans with encrypted `cUSDC` offer submission at public interest rates. |
+
+| Borrow (`/borrow`) | Privacy Proof (`/proof?run=1`) |
+| :---: | :---: |
+| ![ClearBook Borrow workspace showing My loans and borrower settlement controls](docs/screenshots/borrow.png) | ![ClearBook 60-Second Live Verification showing 6 of 6 checks passed in 4.4s](docs/screenshots/privacy-proof.png) |
+| Live corporate loans with borrower controls to close and match offers, cancel a loan, or share with an auditor. | **6 of 6 checks passed in 4.4s** against BSC Testnet, Zama Relayer, and Sourcify. |
 
 ## Two ways to try ClearBook
 
@@ -131,6 +146,7 @@ npm run dev
 - `contracts/`: Hardhat project containing `ClearBook.sol`, 21 fhEVM tests, deployment scripts, and `deployments/bscTestnet-e2e.json`.
 - `web/`: Next.js App Router frontend with routes `/` (Overview), `/desk` (Lend), `/borrow` (Borrow), and `/proof` (Privacy Proof).
 - `docs/PROOF.md`: Live BSC Testnet deployment addresses, Loan #1 transaction hashes, and gas measurements.
+- `docs/screenshots/`: App screenshots displayed in this README.
 
 ## License
 
